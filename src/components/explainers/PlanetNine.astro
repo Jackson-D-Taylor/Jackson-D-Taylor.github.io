@@ -1,0 +1,1409 @@
+---
+/**
+ * Planet Nine explainer: Jackson's own interactive page, "Pulsars and Planet
+ * Nine", restyled with the site's fonts and colors. Every word on it is his, so
+ * don't rewrite or restyle the text.
+ *
+ * Unlike the other explainers this one draws its figures in the browser, so a
+ * reader without JavaScript sees the text and empty figure frames.
+ */
+---
+
+<div class="p9">
+<header class="hero">
+  <div class="p9-wrap">
+    <div>
+      <div class="kicker">A family guide to my research</div>
+      <h3>How I'm weighing a hidden planet with dead stars</h3>
+      <p>Some collapsed stars spin so steadily that astronomers use them as high-precision clocks. This page explains how I want to use those clocks to tell whether a ninth planet is hiding in the outer solar system, and how heavy it is.</p>
+    </div>
+    <svg class="pulsar" viewBox="0 0 170 170" role="img" aria-label="A spinning pulsar sweeping two beams of radio light">
+      <defs>
+        <radialGradient id="p9-glow" cx="50%" cy="50%" r="50%">
+          <stop offset="0" stop-color="var(--p9-amber)" stop-opacity="0.55"/>
+          <stop offset="1" stop-color="var(--p9-amber)" stop-opacity="0"/>
+        </radialGradient>
+      </defs>
+      <circle cx="85" cy="85" r="60" fill="url(#p9-glow)"/>
+      <g class="beam">
+        <polygon points="85,85 72,0 98,0" fill="var(--p9-amber)" opacity="0.55"/>
+        <polygon points="85,85 72,170 98,170" fill="var(--p9-amber)" opacity="0.55"/>
+      </g>
+      <circle cx="85" cy="85" r="11" fill="var(--p9-amber)"/>
+      <circle cx="85" cy="85" r="5" fill="var(--p9-surface)"/>
+    </svg>
+  </div>
+</header>
+
+<div class="p9-main">
+  <section class="p9-wrap">
+    <p class="eyebrow">The mystery</p>
+    <h4>Some distant icy bodies (past even Pluto) appear to be lined up</h4>
+    <p>Beyond Neptune, several small icy bodies travel on very long, stretched orbits. The most distant of them appear to have orbits that point roughly the same way and are tilted in a similar way.</p>
+
+    <p>One explanation is that the gravity of an unseen planet is holding them in line. This hypothetical planet is called <strong>Planet Nine (Pluto isn't a planet, get over it)</strong>. It would be perhaps 5 to 10 times the mass of Earth and a few hundred times farther from the Sun than Earth is. One recent study prefers about <span class="num">4.4</span> Earth masses at about <span class="num">290</span> times Earth's distance (1 Earth distance from the Sun is known as an "astronomical unit," or AU). At that distance a planet would be very faint, and a single lap around the Sun would take several thousand years. For reference, it takes the Earth 1 year to journey once around the Sun, Jupiter takes 12 years, and Pluto takes 248 years.</p>
+    <p>Astronomers call these bodies trans-Neptunian objects, meaning "beyond Neptune". Each one's orbit is a (often) long, thin oval with the Sun near one end. If nothing were steering them, those ovals should point in random directions. Instead, the most distant ones mostly point the same way.</p>
+<figure class="tno" id="tno-root">
+  <div class="tno-top">
+    <div class="tno-tabs" role="group" aria-label="How the orbits point">
+      <button type="button" id="tno-obs" aria-pressed="true">Lined up (what is seen)</button>
+      <button type="button" id="tno-rand" aria-pressed="false">Pointing at random</button>
+    </div>
+    <label class="tno-check"><input type="checkbox" id="tno-p9"> Show Planet Nine's suggested orbit</label>
+  </div>
+  <svg id="tno-svg" viewBox="0 0 340 340" role="img" aria-label="Sketch of distant icy bodies' orbits seen from above, either lined up or pointing in random directions"></svg>
+  <figcaption>A sketch seen from above the plane of the planets. (Not the exact real orbits). The small circle at the centre is Neptune's orbit, for scale. In the Planet Nine explanation, the planet's own orbit points the opposite way to the lined-up ones, and its gravity keeps them in place. The real orbits are also tilted in a similar way.</figcaption>
+</figure>
+<script is:inline>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  var svg = $("tno-svg");
+  if (!svg) return;
+  var NS = "http://www.w3.org/2000/svg", C = 170, K = 0.14, D = Math.PI / 180;  // px per AU
+  function el(tag, at, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in at) e.setAttribute(k, at[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  // Illustrative orbits: semi-major axis [AU], eccentricity, perihelion direction when lined up [deg]
+  var bodies = [[300, 0.80, 30], [500, 0.86, 55], [260, 0.70, 80], [420, 0.88, 15], [350, 0.83, 100],
+                [600, 0.90, 45], [320, 0.78, 70], [450, 0.85, 5]];
+  var randDir = [200, 310, 140, 25, 255, 95, 345, 175];
+  function path(a, e, w) {
+    var d = "", p = a * (1 - e * e);
+    for (var i = 0; i <= 180; i++) {
+      var f = i / 180 * 2 * Math.PI, r = p / (1 + e * Math.cos(f)), t = f + w * D;
+      d += (i ? "L" : "M") + (C + K * r * Math.cos(t)).toFixed(1) + " " + (C - K * r * Math.sin(t)).toFixed(1);
+    }
+    return d + "Z";
+  }
+  el("circle", { cx: C, cy: C, r: (30 * K).toFixed(2), fill: "none", stroke: "var(--p9-muted)", "stroke-width": 0.8 }, svg);
+  var p9 = el("path", { d: path(450, 0.3, 225), fill: "none", stroke: "var(--p9-ink)", "stroke-width": 1.6, "stroke-dasharray": "5 4", opacity: 0 }, svg);
+  var p9lab = el("text", { x: C + 20, y: C - 100, "font-size": 11, fill: "var(--p9-ink)", opacity: 0 }, svg);
+  p9lab.textContent = "Planet Nine (suggested)";
+  var orbits = bodies.map(function () {
+    return el("path", { fill: "none", stroke: "var(--p9-amber)", "stroke-width": 1.3, opacity: 0.85 }, svg);
+  });
+  el("circle", { cx: C, cy: C, r: 3.5, fill: "var(--p9-amber)" }, svg);
+  var sunLab = el("text", { x: C + 6, y: C + 14, "font-size": 10, fill: "var(--p9-muted)" }, svg);
+  sunLab.textContent = "Sun";
+  function show(lined) {
+    $("tno-obs").setAttribute("aria-pressed", lined);
+    $("tno-rand").setAttribute("aria-pressed", !lined);
+    bodies.forEach(function (b, i) { orbits[i].setAttribute("d", path(b[0], b[1], lined ? b[2] : randDir[i])); });
+  }
+  $("tno-obs").addEventListener("click", function () { show(true); });
+  $("tno-rand").addEventListener("click", function () { show(false); });
+  $("tno-p9").addEventListener("change", function (e) {
+    var o = e.target.checked ? 1 : 0;
+    p9.setAttribute("opacity", o); p9lab.setAttribute("opacity", o);
+  });
+  show(true);
+})();
+</script>
+    <p>How unlikely is this "clustering?" After allowing for where telescopes have and have not looked (to see if there are observational biases), one analysis put the chance of random orbits looking this lined up at about 4 in 1,000, but not everyone is convinced. Other surveys find their distant bodies consistent with random directions, and a few recently found bodies sit outside the clustering.</p>
+    <p>Nobody has seen this Planet Nine yet directly with telescopes, and astronomers still disagree about whether it exists. Only a small number of these distant bodies are known, so the debate has remained open.</p>
+  </section>
+
+  <section class="p9-wrap">
+    <p class="eyebrow">The idea</p>
+    <h4>If Planet Nine exists, it should be pulling on the Sun</h4>
+    <p>Gravity pulls both ways. The Sun pulls on Planet Nine, and Planet Nine pulls back on the Sun. So the Sun, carrying the rest of the solar system with it, would make a small, slow loop of its own around the balance point between the two, always on the opposite side from the planet.</p>
+    <p>For a Planet Nine of 5 Earth masses at 400 times Earth's distance, the Sun would sit about <span class="num">900,000&nbsp;km</span> from that balance point. Its whole loop would be about <span class="num">1.8</span> million km wide, a little wider than the Sun itself, and would take about <span class="num">8,000</span> years to complete. Given 8,000 years of waiting, we could maybe see this directly, but given humans haven't been precisely measuring the Sun's location for that long, we have to get creative. We now turn to an array of very precise clocks spread around the sky, and pulsars are the clocks I use.</p>
+    <p>Use the sliders to try other masses and distances.</p>
+<figure class="wob" id="wob-root">
+  <div class="wob-grid">
+    <div class="wob-controls">
+      <div class="wob-field">
+        <label for="wob-mass">Planet Nine's mass <output id="wob-mass-out" for="wob-mass">5 Earth masses</output></label>
+        <input type="range" id="wob-mass" min="1" max="20" step="0.5" value="5">
+      </div>
+      <div class="wob-field">
+        <label for="wob-dist">Distance from the Sun <output id="wob-dist-out" for="wob-dist">400 AU</output></label>
+        <input type="range" id="wob-dist" min="150" max="1000" step="10" value="400" aria-describedby="wob-au">
+        <span class="wob-hint" id="wob-au">1 AU is Earth's distance from the Sun. 400 AU means 400 times that.</span>
+      </div>
+
+      <dl class="wob-out" aria-live="polite">
+        <div class="wob-row">
+          <dt>Sun's swing from the balance point</dt>
+          <dd><span id="wob-r">about 900,000 km</span><span class="wob-sub" id="wob-r-sub">The whole loop is about 1.3 Suns wide.</span></dd>
+        </div>
+        <div class="wob-row">
+          <dt>Time for One Orbit</dt>
+          <dd id="wob-p">about 8,000 years</dd>
+        </div>
+        <div class="wob-row">
+          <dt>Sun's speed around its loop</dt>
+          <dd><span id="wob-v">about 2.2 cm/s</span><span class="wob-sub">Far too slow to notice directly, given the solar system is also orbiting the Galaxy.</span></dd>
+        </div>
+      </dl>
+    </div>
+
+    <div class="wob-stage">
+      <svg id="wob-svg" viewBox="0 0 320 320" role="img" aria-label="Planet Nine and the Sun circling a shared balance point on opposite sides">
+        <circle id="wob-p9-orbit" cx="160" cy="160" r="120" fill="none" stroke="var(--p9-blue)" stroke-width="1.2" stroke-dasharray="3 5"></circle>
+        <circle id="wob-sun-orbit" cx="160" cy="160" r="18" fill="none" stroke="var(--p9-amber)" stroke-width="1.4" stroke-dasharray="3 4"></circle>
+        <circle id="wob-sun-glow" cx="142" cy="160" r="13" fill="var(--p9-amber)" fill-opacity="0.22"></circle>
+        <circle id="wob-sun" cx="142" cy="160" r="7" fill="var(--p9-amber)"></circle>
+        <circle id="wob-p9" cx="280" cy="160" r="6" fill="var(--p9-blue)"></circle>
+        <g stroke="var(--p9-ink)" stroke-width="1.6" fill="none">
+          <line x1="154" y1="160" x2="166" y2="160"></line>
+          <line x1="160" y1="154" x2="160" y2="166"></line>
+        </g>
+        <text id="wob-p9-label" x="280" y="146" font-size="12" text-anchor="middle" fill="var(--p9-ink)">Planet Nine</text>
+        <text id="wob-sun-label" x="142" y="186" font-size="12" text-anchor="middle" fill="var(--p9-muted)">Sun</text>
+        <text x="160" y="312" font-size="11" text-anchor="middle" fill="var(--p9-muted)">Not to scale: Sun's loop enlarged 10,000x</text>
+      </svg>
+      <button type="button" class="wob-play" id="wob-play">Pause</button>
+    </div>
+  </div>
+
+  <figcaption>Planet Nine and the Sun both circle a shared balance point (the cross) known as the center of mass. The planet's path is drawn to scale with its distance, and the Sun's loop is drawn 10,000 times larger than it should be so that you can see it. A farther planet makes both paths bigger by the same factor and makes each lap take longer. A heavier planet makes only the Sun's loop bigger.</figcaption>
+</figure>
+
+<script is:inline>
+(function () {
+  var M_SS = 1.0013418;            // solar system mass, solar masses
+  var M_EARTH = 3.003489e-6;       // Earth mass, solar masses
+  var AU_KM = 1.495978707e8;       // km per AU
+  var SUN_D = 1392700;             // Sun's diameter, km
+  var YEAR_S = 3.15576e7;          // Julian year, s
+  var EXAG = 10000;                // drawing exaggeration of the Sun's loop
+  var CX = 160, CY = 160, RP = 120; // centre and planet path radius, px (RP set from distance below)
+  var RP_MAX = 130, A_MAX = 1000;   // planet path radius in px at the largest distance on the slider
+  var LAP_MS = 8000;
+
+  function $(id) { return document.getElementById(id); }
+  var mass = $("wob-mass"), dist = $("wob-dist");
+  if (!mass || !dist) return;
+
+  function sig(x, n) {
+    if (x === 0) return 0;
+    var p = Math.pow(10, n - 1 - Math.floor(Math.log10(Math.abs(x))));
+    return Math.round(x * p) / p;
+  }
+  function fmt(x) { return x.toLocaleString("en-US", { maximumFractionDigits: 3 }); }
+
+  var rSun = 18; // current drawn radius of the Sun's loop, px
+
+  function update() {
+    var m = parseFloat(mass.value), a = parseFloat(dist.value);
+    var m9 = m * M_EARTH;
+    var R = m9 / (M_SS + m9) * a * AU_KM;            // km
+    var P = Math.pow(a, 1.5) / Math.sqrt(M_SS + m9);  // years
+    var v = 2 * Math.PI * R / (P * YEAR_S) * 1e5;     // cm/s
+
+    $("wob-mass-out").textContent = fmt(m) + (m === 1 ? " Earth mass" : " Earth masses");
+    $("wob-dist-out").textContent = fmt(a) + " AU";
+    $("wob-r").textContent = "about " + fmt(sig(R, 2)) + " km";
+    var w = 2 * R / SUN_D;
+    $("wob-r-sub").textContent = w >= 1
+      ? "The whole loop is about " + w.toFixed(1) + " Suns wide."
+      : "The whole loop is about " + Math.round(w * 100) + "% of the Sun's width.";
+    $("wob-p").textContent = "about " + fmt(sig(P, 2)) + " years";
+    $("wob-v").textContent = v >= 1
+      ? "about " + v.toFixed(1) + " cm/s"
+      : "about " + (v * 10).toFixed(1) + " mm/s";
+
+    RP = RP_MAX * a / A_MAX;                      // both paths grow in proportion to distance
+    $("wob-p9-orbit").setAttribute("r", RP.toFixed(2));
+    rSun = RP * (m9 / (M_SS + m9)) * EXAG;
+    $("wob-sun-orbit").setAttribute("r", rSun.toFixed(2));
+    draw(angle);
+  }
+
+  var angle = 0.6; // radians, static frame angle
+  function draw(th) {
+    var px = CX + RP * Math.cos(th), py = CY - RP * Math.sin(th);
+    var sx = CX - rSun * Math.cos(th), sy = CY + rSun * Math.sin(th);
+    $("wob-p9").setAttribute("cx", px.toFixed(2)); $("wob-p9").setAttribute("cy", py.toFixed(2));
+    $("wob-sun").setAttribute("cx", sx.toFixed(2)); $("wob-sun").setAttribute("cy", sy.toFixed(2));
+    $("wob-sun-glow").setAttribute("cx", sx.toFixed(2)); $("wob-sun-glow").setAttribute("cy", sy.toFixed(2));
+    var pl = $("wob-p9-label");
+    pl.setAttribute("x", Math.max(44, Math.min(276, px)).toFixed(1));
+    pl.setAttribute("y", (py < CY ? py - 12 : py + 20).toFixed(1));
+    var sl = $("wob-sun-label");
+    sl.setAttribute("x", sx.toFixed(1));
+    sl.setAttribute("y", (sy >= CY ? sy + 26 : sy - 18).toFixed(1));
+  }
+
+  // Animation, respecting reduced motion
+  var mq = window.matchMedia ? window.matchMedia("(prefers-reduced-motion: reduce)") : null;
+  var btn = $("wob-play");
+  var playing = !(mq && mq.matches);
+  var last = null, raf = null;
+  function tick(t) {
+    if (last !== null) angle = (angle + (t - last) / LAP_MS * 2 * Math.PI) % (2 * Math.PI);
+    last = t;
+    draw(angle);
+    raf = window.requestAnimationFrame(tick);
+  }
+  function setPlaying(on) {
+    playing = on;
+    btn.textContent = on ? "Pause" : "Play";
+    if (on && raf === null) { last = null; raf = window.requestAnimationFrame(tick); }
+    if (!on && raf !== null) { window.cancelAnimationFrame(raf); raf = null; }
+  }
+  btn.addEventListener("click", function () { setPlaying(!playing); });
+  if (mq) {
+    var onChange = function () { setPlaying(!mq.matches); };
+    if (mq.addEventListener) mq.addEventListener("change", onChange);
+    else if (mq.addListener) mq.addListener(onChange);
+  }
+
+  mass.addEventListener("input", update);
+  dist.addEventListener("input", update);
+  update();
+  setPlaying(playing);
+})();
+</script>
+  </section>
+
+  <section class="p9-wrap">
+    <p class="eyebrow">The clocks</p>
+    <h4>Pulsars are collapsed stars that tick</h4>
+    <p>When a big star dies, its core can collapse into a <strong>neutron star</strong>, which packs more mass than the Sun into a ball the size of a city. Neutron stars spin, and they send out beams of radio waves. If a beam sweeps past Earth on every turn, like the beam of a lighthouse, our radio telescopes receive a regular tick. A neutron star we see this way is called a <strong>pulsar</strong>.</p>
+    <p>The fastest ones, called millisecond pulsars, spin several hundreds of times a second and are very steady. Pulsar astronomers like me keep count of every single turn over many years, allowing us to notice when ticks arrive early or late by as little as about <span class="num">100</span> billionths of a second. In that time, light travels only about 30 metres.</p>
+    <p>Pulsars spin fast enough that their ticks can be played as sound. Here are seven real ones to compare, including one I helped discover.</p>
+<figure class="lis" id="lis-root">
+  <div class="lis-groups">
+    <div class="lis-group">
+      <p class="lis-glabel" id="lis-glabel-slow">Ordinary pulsars (young or slow)</p>
+      <div class="lis-seg" role="group" aria-labelledby="lis-glabel-slow">
+        <button type="button" class="lis-btn" id="lis-b1919" data-key="b1919" aria-pressed="false">B1919+21</button>
+        <button type="button" class="lis-btn" id="lis-vela" data-key="vela" aria-pressed="false">Vela</button>
+        <button type="button" class="lis-btn" id="lis-crab" data-key="crab" aria-pressed="false">Crab</button>
+      </div>
+    </div>
+    <div class="lis-group">
+      <p class="lis-glabel" id="lis-glabel-ms">Millisecond pulsars (the steady clocks)</p>
+      <div class="lis-seg" role="group" aria-labelledby="lis-glabel-ms">
+        <button type="button" class="lis-btn" id="lis-j0437" data-key="j0437" aria-pressed="true">J0437-4715</button>
+        <button type="button" class="lis-btn" id="lis-j1909" data-key="j1909" aria-pressed="false">J1909-3744</button>
+        <button type="button" class="lis-btn" id="lis-b1937" data-key="b1937" aria-pressed="false">B1937+21</button>
+      </div>
+    </div>
+    <div class="lis-group">
+      <p class="lis-glabel" id="lis-glabel-mine">The one I found</p>
+      <div class="lis-seg" role="group" aria-labelledby="lis-glabel-mine">
+        <button type="button" class="lis-btn" id="lis-j2053" data-key="j2053" aria-pressed="false">J2053+6905</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="lis-stage">
+    <div>
+      <svg class="lis-svg" id="lis-svg" viewBox="0 0 200 200" role="img" aria-label="A pulsar spinning and sweeping two radio beams, with Earth off to the right">
+        <circle cx="100" cy="100" r="92" fill="none" stroke="var(--p9-line)" stroke-width="1" stroke-dasharray="3 5"/>
+        <g id="lis-beam">
+          <polygon points="100,100 88,8 112,8" fill="var(--p9-amber)" fill-opacity="0.5"/>
+          <polygon points="100,100 88,192 112,192" fill="var(--p9-amber)" fill-opacity="0.5"/>
+        </g>
+        <circle cx="100" cy="100" r="11" fill="var(--p9-amber)"/>
+        <circle cx="100" cy="100" r="5" fill="var(--p9-surface)"/>
+        <circle id="lis-earth" cx="182" cy="100" r="6" fill="var(--p9-blue)" fill-opacity="0.35"/>
+        <text x="178" y="122" text-anchor="middle" fill="var(--p9-muted)">Earth</text>
+      </svg>
+      <p class="lis-slow" id="lis-slow" aria-live="polite"></p>
+    </div>
+    <div>
+      <p class="lis-name" id="lis-name"></p>
+      <p class="lis-blurb" id="lis-blurb"></p>
+      <dl class="lis-stats">
+        <dt>Turns per second</dt><dd id="lis-rate"></dd>
+        <dt>Time between ticks</dt><dd id="lis-period"></dd>
+      </dl>
+      <button type="button" class="lis-play" id="lis-play" aria-pressed="false">Play sound</button>
+      <p class="lis-msg" id="lis-msg" role="status"></p>
+    </div>
+  </div>
+
+  <figcaption>Each click is one turn of the star, as its beam sweeps past Earth. Slow pulsars tick like a clock. The fast ones spin so quickly that the clicks blur into a hum. The millisecond pulsars are the ones steady enough to use as clocks.</figcaption>
+</figure>
+
+<script is:inline>
+(function () {
+  var root = document.getElementById('lis-root');
+  if (!root) return;
+
+  var PULSARS = {
+    b1919: { name: 'PSR B1919+21', rate: 0.7478, periodMs: '1,337.3',
+      blurb: 'The first pulsar ever found, in 1967. Its discoverers jokingly called it LGM-1, for "little green men".' },
+    vela:  { name: 'Vela pulsar', rate: 11.19, periodMs: '89.37',
+      blurb: 'A young pulsar, left behind by a star that exploded about 11,000 years ago.' },
+    crab:  { name: 'Crab pulsar', rate: 29.95, periodMs: '33.39',
+      blurb: 'Born in a star explosion that people saw in the sky in the year 1054.' },
+    j0437: { name: 'PSR J0437-4715', rate: 173.69, periodMs: '5.757',
+      blurb: 'The closest and brightest millisecond pulsar. It is one of the pulsars watched by NANOGrav, a North American pulsar-timing project.' },
+    j1909: { name: 'PSR J1909-3744', rate: 339.32, periodMs: '2.947',
+      blurb: 'A millisecond pulsar and one of the most precise clocks astronomers know of.' },
+    b1937: { name: 'PSR B1937+21', rate: 641.93, periodMs: '1.558',
+      blurb: 'The first millisecond pulsar found, in 1982. For years it was the fastest known.' },
+    j2053: { name: 'PSR J2053+6905, "Jade\'s pulsar"', rate: 596.82, periodMs: '1.676',
+      blurb: 'A millisecond pulsar my colleagues and I discovered in 2026, in Green Bank Telescope data taken in 2025. I call it Jade\'s pulsar, after Brynn\'s beloved cat. It is a "redback" pulsar: it circles a small companion star every 7.5 hours, and its wind is slowly stripping that star away.' }
+  };
+
+  var VIS_CAP = 1.5;          // max drawn turns per second
+  var GAIN = 0.25;
+  var FADE = 0.03;            // seconds
+
+  var buttons = Array.prototype.slice.call(root.querySelectorAll('.lis-btn'));
+  var elName = document.getElementById('lis-name');
+  var elBlurb = document.getElementById('lis-blurb');
+  var elRate = document.getElementById('lis-rate');
+  var elPeriod = document.getElementById('lis-period');
+  var elSlow = document.getElementById('lis-slow');
+  var elMsg = document.getElementById('lis-msg');
+  var elPlay = document.getElementById('lis-play');
+  var beam = document.getElementById('lis-beam');
+  var earth = document.getElementById('lis-earth');
+
+  var reduceMotion = window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  var current = 'j0437';
+  var visRate = 0;            // drawn turns per second
+  var angle = 0;              // degrees
+  var lastT = null;
+  var rafId = null;
+  var inView = true;
+
+  // ---------- Audio ----------
+  var ctx = null;
+  var audioFailed = false;
+  var playing = false;
+  var active = null;          // { src, gain }
+  var bufCache = {};
+
+  function getCtx() {
+    if (ctx || audioFailed) return ctx;
+    try {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) throw new Error('no AudioContext');
+      ctx = new AC();
+    } catch (e) {
+      audioFailed = true;
+      ctx = null;
+    }
+    return ctx;
+  }
+
+  function buildBuffer(key) {
+    if (bufCache[key]) return bufCache[key];
+    var sr = ctx.sampleRate;
+    var P = 1 / PULSARS[key].rate;
+    var Ps = P * sr;
+    // Pick a whole number of periods (about 2 to 4 s) whose length is closest to a whole number of samples.
+    var nMin = Math.max(1, Math.round(2 / P));
+    var nMax = Math.max(nMin, Math.round(4 / P));
+    var best = nMin, bestErr = Infinity;
+    for (var n = nMin; n <= nMax; n++) {
+      var err = Math.abs(n * Ps - Math.round(n * Ps));
+      if (err < bestErr) { bestErr = err; best = n; }
+      if (err < 1e-3) break;
+    }
+    var len = Math.round(best * Ps);
+    var buf = ctx.createBuffer(1, len, sr);
+    var d = buf.getChannelData(0);
+
+    // One click shape, reused for every tick: a few ms of decaying tone plus a little noise.
+    var clickLen = Math.max(8, Math.floor(Math.min(0.004, 0.6 * P) * sr));
+    var tau = clickLen / 5;
+    var click = new Float32Array(clickLen);
+    var seed = 12345;
+    for (var i = 0; i < clickLen; i++) {
+      seed = (seed * 1103515245 + 12345) & 0x7fffffff;
+      var noise = seed / 0x3fffffff - 1;
+      var env = Math.exp(-i / tau);
+      click[i] = env * (0.7 * Math.sin(2 * Math.PI * 1800 * i / sr) + 0.3 * noise);
+    }
+
+    for (var k = 0; k < best; k++) {
+      var start = Math.round(k * Ps);
+      for (var j = 0; j < clickLen; j++) {
+        d[(start + j) % len] += click[j];
+      }
+    }
+
+    // Even out loudness between slow and fast trains, never letting peaks exceed 1.
+    var peak = 0, sum = 0;
+    for (var m = 0; m < len; m++) { var v = d[m]; sum += v * v; if (Math.abs(v) > peak) peak = Math.abs(v); }
+    var rms = Math.sqrt(sum / len) || 1e-9;
+    var scale = Math.min(0.12 / rms, 1 / (peak || 1));
+    for (var q = 0; q < len; q++) d[q] *= scale;
+
+    bufCache[key] = buf;
+    return buf;
+  }
+
+  function startSound(key) {
+    var src = ctx.createBufferSource();
+    src.buffer = buildBuffer(key);
+    src.loop = true;
+    var g = ctx.createGain();
+    var now = ctx.currentTime;
+    g.gain.setValueAtTime(0, now);
+    g.gain.linearRampToValueAtTime(GAIN, now + FADE);
+    src.connect(g);
+    g.connect(ctx.destination);
+    src.start(now);
+    active = { src: src, gain: g };
+  }
+
+  function stopSound() {
+    if (!active || !ctx) return;
+    var a = active;
+    active = null;
+    var now = ctx.currentTime;
+    try {
+      a.gain.gain.cancelScheduledValues(now);
+      a.gain.gain.setValueAtTime(a.gain.gain.value, now);
+      a.gain.gain.linearRampToValueAtTime(0, now + FADE);
+      a.src.stop(now + FADE + 0.01);
+    } catch (e) { /* already stopped */ }
+    a.src.onended = function () { try { a.src.disconnect(); a.gain.disconnect(); } catch (e) {} };
+  }
+
+  function setPlayUI() {
+    elPlay.setAttribute('aria-pressed', playing ? 'true' : 'false');
+    elPlay.textContent = playing ? 'Stop sound' : 'Play sound';
+  }
+
+  function showAudioError() {
+    elMsg.textContent = "Sound isn't available in this browser.";
+    playing = false;
+    setPlayUI();
+  }
+
+  elPlay.addEventListener('click', function () {
+    if (playing) {
+      stopSound();
+      playing = false;
+      setPlayUI();
+      return;
+    }
+    if (!getCtx()) { showAudioError(); return; }
+    try {
+      if (ctx.state === 'suspended' && ctx.resume) ctx.resume();
+      startSound(current);
+      playing = true;
+      elMsg.textContent = '';
+      setPlayUI();
+    } catch (e) {
+      showAudioError();
+    }
+  });
+
+  // ---------- Selection ----------
+  function niceFactor(f) {
+    if (f < 10) return Math.round(f);
+    var p = Math.pow(10, Math.floor(Math.log10(f)) - 1);
+    return Math.round(f / p) * p;
+  }
+
+  function select(key) {
+    current = key;
+    var p = PULSARS[key];
+    buttons.forEach(function (b) {
+      b.setAttribute('aria-pressed', b.getAttribute('data-key') === key ? 'true' : 'false');
+    });
+    elName.textContent = p.name;
+    elBlurb.textContent = p.blurb;
+    elRate.textContent = p.rate.toString();
+    elPeriod.textContent = p.periodMs + ' ms';
+
+    if (reduceMotion) {
+      visRate = 0;
+      elSlow.textContent = 'Animation off (reduced motion)';
+    } else if (p.rate <= VIS_CAP) {
+      visRate = p.rate;
+      elSlow.textContent = 'Drawn at real speed';
+    } else {
+      var f = niceFactor(p.rate / VIS_CAP);
+      visRate = p.rate / f;
+      elSlow.textContent = 'Drawn ' + f.toLocaleString('en-US') + ' times slower than real';
+    }
+
+    if (playing && ctx) {
+      try { stopSound(); startSound(key); } catch (e) { showAudioError(); }
+    }
+    ensureLoop();
+  }
+
+  buttons.forEach(function (b) {
+    b.addEventListener('click', function () { select(b.getAttribute('data-key')); });
+  });
+
+  // ---------- Drawing ----------
+  function draw() {
+    beam.setAttribute('transform', 'rotate(' + angle.toFixed(2) + ' 100 100)');
+    // Beams point up/down at angle 0; a beam faces Earth (right) at 90 and 270 degrees.
+    var off = Math.abs(((angle - 90) % 180 + 180) % 180);
+    off = Math.min(off, 180 - off);
+    var glow = off < 20 ? 1 - off / 20 : 0;
+    earth.setAttribute('fill-opacity', (0.35 + 0.65 * glow).toFixed(2));
+  }
+
+  function frame(t) {
+    rafId = null;
+    if (lastT !== null) {
+      var dt = Math.min((t - lastT) / 1000, 0.1);
+      angle = (angle + 360 * visRate * dt) % 360;
+    }
+    lastT = t;
+    draw();
+    ensureLoop();
+  }
+
+  function ensureLoop() {
+    var want = visRate > 0 && inView && !document.hidden;
+    if (want && rafId === null) {
+      rafId = requestAnimationFrame(frame);
+    } else if (!want) {
+      if (rafId !== null) cancelAnimationFrame(rafId);
+      rafId = null;
+      lastT = null;
+    }
+  }
+
+  document.addEventListener('visibilitychange', ensureLoop);
+  if ('IntersectionObserver' in window) {
+    new IntersectionObserver(function (entries) {
+      inView = entries[0].isIntersecting;
+      ensureLoop();
+    }).observe(root);
+  }
+
+  angle = reduceMotion ? 60 : 0;
+  draw();
+  select(current);
+})();
+</script>
+    <p>The ticks also tell us how the solar system is moving relative to each pulsar. Move the slider to see how.</p>
+
+    <figure>
+      <div class="dop-ctl">
+        <label for="dop-slider">Push the solar system</label>
+        <input type="range" id="dop-slider" min="-1" max="1" step="0.05" value="0.6">
+        <div class="dop-ends"><span>away from the pulsar</span><span>toward the pulsar</span></div>
+      </div>
+      <svg id="ticks" viewBox="0 0 640 130" width="100%" role="img" aria-label="Two rows of pulse ticks: a steady reference row and a row whose spacing changes with the slider"></svg>
+      <p id="dop-read" class="dop-read" aria-live="polite"></p>
+      <figcaption>If the solar system speeds up toward a pulsar, each tick has a little less distance to travel than the last, so the ticks creep closer together. If it speeds up away from the pulsar, the ticks spread apart. The effect is hugely exaggerated here.</figcaption>
+    </figure>
+    <p>This is the same effect that makes an ambulance siren change pitch as it drives past. If Planet Nine is pulling the solar system toward it, the ticks of pulsars on that side of the sky bunch up and the ticks of pulsars on the opposite side spread out. Astronomers watch dozens of pulsars in different directions, so this pattern across the sky shows which way the solar system is being pulled. (Think of an ambulance zipping by on a street. People in front of the ambulance hear a higher pitch and at the same time people behind the ambulance hear a lower pitch.)</p>
+    
+  </section>
+
+  <section class="p9-wrap">
+    <p class="eyebrow">The catch</p>
+    <h4>We can only watch a tiny part of a very long orbit</h4>
+    <p>Pulsar records go back a few decades at most, and Planet Nine's orbit would take thousands of years. It is like trying to work out the whole route of a car from a two-second video clip. Nobody can watch the final destination of the car 2 hours into the future. What I can do is measure how the solar system's motion is changing right now, in three levels of detail.</p>
+    <div class="trio">
+      <div>
+        <h5>Acceleration</h5>
+        <p>How quickly the speed is changing. In a car, this is what you feel when the driver presses the gas.</p>
+        <div class="src">This is the bunching and spreading of ticks from the section above. Every pulsar's spin also slows down on its own, which looks just the same in the ticks. So I take acceleration from pulsars that orbit a companion star, using the orbit as a second clock.</div>
+      </div>
+      <div>
+        <h5>Jerk</h5>
+        <p>How quickly the acceleration is changing. In a car, this is the lurch as the pedal goes down.</p>
+        <div class="src">I take this from a pulsar's spin. Jerk shows up as a change in how quickly the spin appears to slow down.</div>
+      </div>
+      <div>
+        <h5>Snap</h5>
+        <p>How quickly the jerk is changing.</p>
+        <div class="src">It would come from the spin in the same way, one step further. Nobody has measured it yet.</div>
+      </div>
+    </div>
+    <p>Jerk and snap are the real technical names! These three measurements are my clues. In my paper, written with my colleagues Emmanuel Fonseca and Joseph Glaser, I work out what each one tells us about Planet Nine's orbit.</p>
+
+    <p>All three clues get weaker as the planet gets lighter or farther away, but they do not weaken at the same rate. A distant planet moves along its orbit very slowly, so its pull on us changes very slowly. Jerk and snap measure that change, so they weaken with distance much faster than acceleration does. The sliders below show this.</p>
+<figure class="wob clu" id="clu-root">
+  <div class="clu-controls">
+    <div class="wob-field">
+      <label for="clu-mass">Planet Nine's mass <output id="clu-mass-out" for="clu-mass">5 Earth masses</output></label>
+      <input type="range" id="clu-mass" min="1" max="20" step="0.5" value="5">
+    </div>
+    <div class="wob-field">
+      <label for="clu-dist">Distance from the Sun <output id="clu-dist-out" for="clu-dist">400 AU</output></label>
+      <input type="range" id="clu-dist" min="150" max="1000" step="10" value="400">
+    </div>
+  </div>
+  <div class="wob-bars">
+    <div>
+      <div class="wob-bar-head"><span>Acceleration</span><span id="clu-acc-txt">same</span></div>
+      <div class="wob-track" aria-hidden="true"><div class="wob-fill" id="clu-acc-bar"></div><div class="wob-mid"></div></div>
+    </div>
+    <div>
+      <div class="wob-bar-head"><span>Jerk</span><span id="clu-jerk-txt">same</span></div>
+      <div class="wob-track" aria-hidden="true"><div class="wob-fill wob-jerk" id="clu-jerk-bar"></div><div class="wob-mid"></div></div>
+    </div>
+    <div>
+      <div class="wob-bar-head"><span>Snap</span><span id="clu-snap-txt">same</span></div>
+      <div class="wob-track" aria-hidden="true"><div class="wob-fill clu-snap" id="clu-snap-bar"></div><div class="wob-mid"></div></div>
+    </div>
+    <div aria-hidden="true">
+      <div class="clu-scale"><span style="left:0">1000&times;</span><span style="left:16.67%">100&times;</span><span style="left:33.33%">10&times;</span><span style="left:50%">same</span><span style="left:66.67%">10&times;</span><span style="left:83.33%">100&times;</span><span style="left:100%">1000&times;</span></div>
+      <div class="clu-dir"><span>&larr; weaker</span><span>stronger &rarr;</span></div>
+    </div>
+  </div>
+  <figcaption>The middle line on every bar stands for the same example planet, 5 Earth masses at 400 AU. A bar that grows to the right means that clue is stronger than in the example, and a bar that grows to the left means it is weaker. Each bar compares a clue only with itself, so the bars say nothing about how hard each clue is to measure. Each mark along the scale is ten times the one before. As you drag the distance up, jerk and snap weaken much faster than acceleration.</figcaption>
+</figure>
+<script is:inline>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  var mass = $("clu-mass"), dist = $("clu-dist");
+  if (!mass || !dist) return;
+  var bars = [["acc", 2], ["jerk", 3.5], ["snap", 5]];
+  // Tick marks at each factor of ten
+  bars.forEach(function (b) {
+    var track = $("clu-" + b[0] + "-bar").parentNode;
+    [1, 2, 4, 5].forEach(function (k) {
+      var t = document.createElement("div");
+      t.className = "clu-tick"; t.style.left = (k / 6 * 100) + "%";
+      track.insertBefore(t, track.firstChild);
+    });
+  });
+  function fmt(x) { return x.toLocaleString("en-US", { maximumFractionDigits: 1 }); }
+  function words(x) {
+    if (x > 0.95 && x < 1.05) return "about the same";
+    var r = x >= 1 ? x : 1 / x;
+    var s = r >= 10 ? fmt(Math.round(r)) : r.toFixed(1);
+    return s + "x " + (x >= 1 ? "stronger" : "weaker");
+  }
+  function setBar(name, x) {
+    var bar = $("clu-" + name + "-bar"), txt = $("clu-" + name + "-txt");
+    var f = Math.max(-3, Math.min(3, Math.log10(x))) / 6; // -0.5..0.5
+    if (f >= 0) { bar.style.left = "50%"; bar.style.width = (f * 100) + "%"; }
+    else { bar.style.left = (50 + f * 100) + "%"; bar.style.width = (-f * 100) + "%"; }
+    txt.textContent = words(x);
+  }
+  function update() {
+    var m = parseFloat(mass.value), a = parseFloat(dist.value);
+    $("clu-mass-out").textContent = fmt(m) + (m === 1 ? " Earth mass" : " Earth masses");
+    $("clu-dist-out").textContent = fmt(a) + " AU";
+    // acceleration ~ m/a^2; each further step multiplies by the orbital rate ~ a^-1.5
+    bars.forEach(function (b) { setBar(b[0], (m / 5) * Math.pow(400 / a, b[1])); });
+  }
+  mass.addEventListener("input", update);
+  dist.addEventListener("input", update);
+  update();
+})();
+</script>
+
+    <p>Both clues depend on where Planet Nine is along its orbit right now, and every pulsar sees them differently depending on its direction. Move the planet around its orbit and watch how each pulsar's signal changes.</p>
+<figure class="anom" id="anom-root">
+  <div class="anom-controls">
+    <label for="anom-m">Where Planet Nine is on its orbit <output id="anom-m-out" for="anom-m">0&deg;</output></label>
+    <div class="anom-row">
+      <input type="range" id="anom-m" min="0" max="360" step="1" value="0" aria-describedby="anom-hint">
+      <button type="button" class="anom-play" id="anom-play">Play</button>
+    </div>
+    <span class="anom-hint" id="anom-hint">0° is its closest point to the Sun. Astronomers call this angle the mean anomaly: it grows at a steady rate, a full 360° per lap. Ask Jackson about the "true anomaly."</span>
+    <span class="anom-read" id="anom-read" aria-live="polite"></span>
+  </div>
+  <div class="anom-panels">
+    <div class="anom-panel">
+      <h5>Acceleration</h5>
+      <svg id="anom-svg-a" viewBox="0 0 300 300" role="img" aria-label="Pulsars around the solar system coloured by the acceleration each one sees"></svg>
+    </div>
+    <div class="anom-panel">
+      <h5>Jerk</h5>
+      <svg id="anom-svg-j" viewBox="0 0 300 300" role="img" aria-label="Pulsars around the solar system coloured by the jerk each one sees"></svg>
+    </div>
+  </div>
+  <ul class="anom-legend" aria-label="Colour key">
+    <li><span class="anom-sw" style="background: var(--p9-amber)"></span>Points toward the pulsar</li>
+    <li><span class="anom-sw" style="background: var(--p9-blue)"></span>Points away from it</li>
+    <li><span class="anom-sw" style="border: 1px solid var(--p9-muted)"></span>Little effect</li>
+  </ul>
+  <figcaption>The middle of each picture is the solar system, enlarged so that Planet Nine's orbit stands out. In this example Planet Nine's average distance is 400 AU and its orbit is somewhat stretched (it swings between 280 and 520 AU), so one lap takes about 8,000 years. The arrow from the Sun shows the clue's direction and strength. Acceleration always points at Planet Nine. Jerk points to where the pull is moving next, roughly the way the planet is traveling, so its pattern is turned compared with the acceleration pattern. A pulsar's color flips when the clue switches from pointing toward it to pointing away. A dot's brightness compares it with the strongest that clue ever gets, at the planet's closest approach. A pulsar's color depends only on its direction, not on how far away it is. Real pulsars are hundreds of thousands of times farther away than Planet Nine is to the Sun and Earth.</figcaption>
+</figure>
+<script is:inline>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  var slider = $("anom-m"), btn = $("anom-play");
+  if (!slider) return;
+  var NS = "http://www.w3.org/2000/svg";
+  var A_AU = 400, ECC = 0.3, PERI = 200 * Math.PI / 180;  // example orbit; perihelion direction on screen
+  var PERIOD_YR = Math.pow(A_AU, 1.5);                   // ~8,000 yr
+  var C = 150, SCALE = 140 / 4.6;                        // px per semi-major axis unit; farthest pulsar at 4.6 a
+  // Fixed, scattered pulsar directions (deterministic)
+  var psr = [], seed = 7;
+  function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+  for (var i = 0; i < 26; i++) {
+    var th = (i / 26) * 2 * Math.PI + (rnd() - 0.5) * 0.35;
+    psr.push({ th: th, r: (4 + rnd() * 0.6) * SCALE });  // 4-4.6 a: at least two major axes (2 x 2a) out
+  }
+  function el(tag, at, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in at) e.setAttribute(k, at[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  // Kepler orbit in units a=1, mean motion n=1, GM9 factor dropped (normalised later)
+  function state(M) {
+    var E = M;
+    for (var k = 0; k < 30; k++) E -= (E - ECC * Math.sin(E) - M) / (1 - ECC * Math.cos(E));
+    var b = Math.sqrt(1 - ECC * ECC), Ed = 1 / (1 - ECC * Math.cos(E));
+    var x = Math.cos(E) - ECC, y = b * Math.sin(E);
+    var vx = -Math.sin(E) * Ed, vy = b * Math.cos(E) * Ed;
+    var c = Math.cos(PERI), s = Math.sin(PERI);
+    var X = c * x - s * y, Y = s * x + c * y, VX = c * vx - s * vy, VY = s * vx + c * vy;
+    var r = Math.hypot(X, Y), r3 = r * r * r, rv = X * VX + Y * VY;
+    // Pull on the solar system points at Planet Nine: a = r_vec / r^3 ; jerk = da/dt
+    var ax = X / r3, ay = Y / r3;
+    var jx = VX / r3 - 3 * rv * X / (r3 * r * r), jy = VY / r3 - 3 * rv * Y / (r3 * r * r);
+    return { X: X, Y: Y, r: r, a: [ax, ay], j: [jx, jy] };
+  }
+  // Largest size of each clue over the whole orbit, for brightness scaling
+  var maxA = 0, maxJ = 0;
+  for (var m = 0; m < 720; m++) {
+    var st = state(m / 720 * 2 * Math.PI);
+    maxA = Math.max(maxA, Math.hypot(st.a[0], st.a[1]));
+    maxJ = Math.max(maxJ, Math.hypot(st.j[0], st.j[1]));
+  }
+  // Orbit path
+  var pathD = "";
+  for (var q = 0; q <= 200; q++) {
+    var p = state(q / 200 * 2 * Math.PI);
+    pathD += (q ? "L" : "M") + (C + p.X * SCALE).toFixed(1) + " " + (C - p.Y * SCALE).toFixed(1);
+  }
+  function build(svg, colourKey) {
+    el("path", { d: pathD + "Z", fill: "none", stroke: "var(--p9-muted)", "stroke-width": 1, "stroke-dasharray": "3 4", opacity: 0.7 }, svg);
+    el("circle", { cx: C, cy: C, r: 4.5, fill: "var(--p9-amber)" }, svg);
+    var arrow = el("line", { x1: C, y1: C, x2: C, y2: C, stroke: "var(--p9-ink)", "stroke-width": 2.2, "stroke-linecap": "round" }, svg);
+    var head = el("path", { d: "", fill: "var(--p9-ink)" }, svg);
+    var p9 = el("circle", { r: 4, fill: "var(--p9-ink)", stroke: "var(--p9-surface)", "stroke-width": 1.2 }, svg);
+    var dots = psr.map(function (d) {
+      var x = C + d.r * Math.cos(d.th), y = C - d.r * Math.sin(d.th);
+      el("circle", { cx: x, cy: y, r: 5.5, fill: "none", stroke: "var(--p9-muted)", "stroke-width": 0.8, opacity: 0.6 }, svg);
+      return el("circle", { cx: x, cy: y, r: 5, fill: "var(--p9-blue)", "fill-opacity": 0 }, svg);
+    });
+    return { arrow: arrow, head: head, p9: p9, dots: dots, key: colourKey };
+  }
+  var panA = build($("anom-svg-a"), "a"), panJ = build($("anom-svg-j"), "j");
+  function paint(pan, vec, vmax, st) {
+    pan.p9.setAttribute("cx", (C + st.X * SCALE).toFixed(1));
+    pan.p9.setAttribute("cy", (C - st.Y * SCALE).toFixed(1));
+    var mag = Math.hypot(vec[0], vec[1]) / vmax, ux = vec[0] / (mag * vmax), uy = vec[1] / (mag * vmax);
+    var L = 12 + 58 * mag, x2 = C + ux * L, y2 = C - uy * L;
+    pan.arrow.setAttribute("x2", x2.toFixed(1)); pan.arrow.setAttribute("y2", y2.toFixed(1));
+    var hx = -uy, hy = -ux; // perpendicular in screen coords
+    pan.head.setAttribute("d", "M" + (x2 + ux * 6).toFixed(1) + " " + (y2 - uy * 6).toFixed(1) +
+      "L" + (x2 + hx * 4.5).toFixed(1) + " " + (y2 + hy * 4.5).toFixed(1) +
+      "L" + (x2 - hx * 4.5).toFixed(1) + " " + (y2 - hy * 4.5).toFixed(1) + "Z");
+    psr.forEach(function (d, i) {
+      var s = (vec[0] * Math.cos(d.th) + vec[1] * Math.sin(d.th)) / vmax;  // -1..1
+      var dot = pan.dots[i];
+      dot.setAttribute("fill", s >= 0 ? "var(--p9-amber)" : "var(--p9-blue)");
+      dot.setAttribute("fill-opacity", Math.sqrt(Math.abs(s)).toFixed(3));
+    });
+  }
+  function update() {
+    var deg = parseFloat(slider.value), st = state(deg * Math.PI / 180);
+    $("anom-m-out").textContent = Math.round(deg) + "\u00B0";
+    var dist = Math.round(st.r * A_AU / 10) * 10;
+    var yrs = Math.round(deg / 360 * PERIOD_YR / 100) * 100;
+    $("anom-read").textContent = "Distance from the Sun about " + dist.toLocaleString("en-US") +
+      " AU. About " + yrs.toLocaleString("en-US") + " years since its closest approach.";
+    paint(panA, st.a, maxA, st);
+    paint(panJ, st.j, maxJ, st);
+    document.dispatchEvent(new CustomEvent("anom-change", { detail: deg }));
+  }
+  // The 3D view below shares this position
+  document.addEventListener("anom-set", function (e) { setPlaying(false); slider.value = e.detail; update(); });
+  // Play: one lap in about 20 s, respecting reduced motion
+  var raf = null, last = null;
+  function tick(t) {
+    if (last !== null) {
+      var v = (parseFloat(slider.value) + (t - last) / 20000 * 360) % 360;
+      slider.value = v.toFixed(2);
+      update();
+    }
+    last = t;
+    raf = window.requestAnimationFrame(tick);
+  }
+  function setPlaying(on) {
+    btn.textContent = on ? "Pause" : "Play";
+    if (on && raf === null) { last = null; raf = window.requestAnimationFrame(tick); }
+    if (!on && raf !== null) { window.cancelAnimationFrame(raf); raf = null; }
+  }
+  btn.addEventListener("click", function () { setPlaying(raf === null); });
+  slider.addEventListener("input", function () { setPlaying(false); update(); });
+  slider.step = "any";
+  update();
+})();
+</script>
+
+    <p>We live in three dimensions, so the real picture is a bit more complicated. Pulsars lie in every direction, above and below the plane the planets orbit in, and Planet Nine's orbit is probably tilted against that plane. Drag the picture below with your mouse to turn it. Its slider moves the planet together with the flat pictures above.</p>
+<figure class="a3d anom" id="a3d-root">
+  <div class="a3d-top">
+    <div class="a3d-tabs" role="group" aria-label="Which clue to colour by">
+      <button type="button" id="a3d-acc" aria-pressed="true">Acceleration</button>
+      <button type="button" id="a3d-jerk" aria-pressed="false">Jerk</button>
+    </div>
+    <button type="button" class="a3d-play" id="a3d-play">Play</button>
+  </div>
+  <div class="a3d-row">
+    <label for="a3d-m">Where Planet Nine is on its orbit</label>
+    <input type="range" id="a3d-m" min="0" max="360" step="any" value="0">
+    <output id="a3d-m-out" for="a3d-m">0&deg;</output>
+  </div>
+  <div class="a3d-row">
+    <label for="a3d-i">Tilt of Planet Nine's orbit</label>
+    <input type="range" id="a3d-i" min="0" max="90" step="1" value="20">
+    <output id="a3d-i-out" for="a3d-i">20&deg;</output>
+  </div>
+  <svg id="a3d-svg" viewBox="0 0 320 320" tabindex="0" role="img" aria-label="Three-dimensional view of pulsars around the solar system, coloured by the chosen clue. Drag or use arrow keys to turn it."></svg>
+  <p class="a3d-hint">Drag to turn. With the picture selected, arrow keys turn it too.</p>
+  <ul class="anom-legend" aria-label="Colour key">
+    <li><span class="anom-sw" style="background: var(--p9-amber)"></span>Points toward the pulsar</li>
+    <li><span class="anom-sw" style="background: var(--p9-blue)"></span>Points away from it</li>
+    <li><span class="anom-sw" style="border: 1px solid var(--p9-muted)"></span>Little effect</li>
+  </ul>
+  <figcaption>The flat grey ring is the plane the known planets orbit in, drawn out to the pulsars' distance so you can see which pulsars are above it and which are below. The tilt slider sets how steeply Planet Nine's orbit is tipped against that plane: 0° lies flat in it, 90° stands straight up. Nobody knows the real tilt yet; the 20° it starts at is only for illustration. As in the flat pictures, a pulsar's color depends only on its direction from the Sun. Pulsars at right angles to the arrow stay dark wherever they are, so in three dimensions the dark pulsars form a ring around the sky.</figcaption>
+</figure>
+<script is:inline>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  var svg = $("a3d-svg"), slider = $("a3d-m"), btn = $("a3d-play");
+  if (!svg || !slider) return;
+  var NS = "http://www.w3.org/2000/svg";
+  var ECC = 0.3, INC = 20, OMEGA = 100, ARGP = 150;   // example orbit, degrees
+  var C = 160, S = 150 / 5.9, F = 25;                // px per a; perspective distance in units of a
+  var D = Math.PI / 180;
+  function el(tag, at, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in at) e.setAttribute(k, at[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+  // Orbit plane -> 3D, z = north of the planets' plane: Rz(OMEGA) Rx(INC) Rz(ARGP)
+  function rot(x, y) {
+    var cw = Math.cos(ARGP * D), sw = Math.sin(ARGP * D);
+    var x1 = cw * x - sw * y, y1 = sw * x + cw * y;
+    var ci = Math.cos(INC * D), si = Math.sin(INC * D);
+    var y2 = ci * y1, z2 = si * y1;
+    var cO = Math.cos(OMEGA * D), sO = Math.sin(OMEGA * D);
+    return [cO * x1 - sO * y2, sO * x1 + cO * y2, z2];
+  }
+  function state(M) {
+    var E = M;
+    for (var k = 0; k < 30; k++) E -= (E - ECC * Math.sin(E) - M) / (1 - ECC * Math.cos(E));
+    var b = Math.sqrt(1 - ECC * ECC), Ed = 1 / (1 - ECC * Math.cos(E));
+    var P = rot(Math.cos(E) - ECC, b * Math.sin(E));
+    var V = rot(-Math.sin(E) * Ed, b * Math.cos(E) * Ed);
+    var r = Math.hypot(P[0], P[1], P[2]), r3 = r * r * r;
+    var rv = P[0] * V[0] + P[1] * V[1] + P[2] * V[2];
+    var a = [], j = [];
+    for (var i = 0; i < 3; i++) { a.push(P[i] / r3); j.push(V[i] / r3 - 3 * rv * P[i] / (r3 * r * r)); }
+    return { P: P, r: r, a: a, j: j };
+  }
+  var maxA = 0, maxJ = 0, orbit = [];
+  for (var m = 0; m < 720; m++) {
+    var st0 = state(m / 720 * 2 * Math.PI);
+    maxA = Math.max(maxA, Math.hypot(st0.a[0], st0.a[1], st0.a[2]));
+    maxJ = Math.max(maxJ, Math.hypot(st0.j[0], st0.j[1], st0.j[2]));
+    if (m % 6 === 0) orbit.push(st0.P);
+  }
+  // Tilt control (maxA, maxJ do not depend on orientation, so only the drawn path changes)
+  var tilt = $("a3d-i");
+  tilt.addEventListener("input", function () {
+    INC = parseFloat(tilt.value);
+    $("a3d-i-out").textContent = Math.round(INC) + "\u00B0";
+    orbit = [];
+    for (var m2 = 0; m2 < 720; m2 += 6) orbit.push(state(m2 / 720 * 2 * Math.PI).P);
+    render();
+  });
+  // Pulsars spread over the whole sky, each at its own distance (4 to 4.6 a)
+  var seed = 11, psr = [];
+  function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+  for (var i = 0; i < 44; i++) {
+    var z = 2 * rnd() - 1, ph = 2 * Math.PI * rnd(), s = Math.sqrt(1 - z * z), d = 4 + 0.6 * rnd();
+    psr.push({ n: [s * Math.cos(ph), s * Math.sin(ph), z], d: d });
+  }
+  var ring = [];
+  for (var q = 0; q < 72; q++) ring.push([4.3 * Math.cos(q / 72 * 2 * Math.PI), 4.3 * Math.sin(q / 72 * 2 * Math.PI), 0]);
+
+  // View
+  var yaw = -35 * D, pitch = 22 * D, which = "a";
+  function proj(p) {
+    var cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
+    var x1 = cy * p[0] - sy * p[1], y1 = sy * p[0] + cy * p[1], z1 = p[2];
+    var depth = cp * y1 - sp * z1, up = sp * y1 + cp * z1;   // depth > 0 is away from viewer
+    var k = F / (F + depth);
+    return { x: C + x1 * S * k, y: C - up * S * k, k: k, depth: depth };
+  }
+  function poly(pts) {
+    return pts.map(function (p, i) { var q = proj(p); return (i ? "L" : "M") + q.x.toFixed(1) + " " + q.y.toFixed(1); }).join("") + "Z";
+  }
+  var defs = el("defs", {}, svg);
+  var mk = el("marker", { id: "a3d-head", viewBox: "0 0 10 10", refX: 6, refY: 5, markerWidth: 5, markerHeight: 5, orient: "auto-start-reverse" }, defs);
+  el("path", { d: "M0 0L10 5L0 10Z", fill: "var(--p9-ink)" }, mk);
+  var gBack = el("g", {}, svg), gMid = el("g", {}, svg), gFront = el("g", {}, svg);
+  var ringPath = el("path", { fill: "var(--p9-muted)", "fill-opacity": 0.06, stroke: "var(--p9-muted)", "stroke-width": 0.8, opacity: 0.7 }, gMid);
+  var orbPath = el("path", { fill: "none", stroke: "var(--p9-muted)", "stroke-width": 1, "stroke-dasharray": "3 3" }, gMid);
+  var sun = el("circle", { r: 4.5, fill: "var(--p9-amber)" }, gMid);
+  var arrow = el("line", { stroke: "var(--p9-ink)", "stroke-width": 2, "stroke-linecap": "round", "marker-end": "url(#a3d-head)" }, gMid);
+  var p9 = el("circle", { r: 4, fill: "var(--p9-ink)", stroke: "var(--p9-surface)", "stroke-width": 1.2 }, gMid);
+  var dots = psr.map(function () {
+    var g = el("g", {});
+    el("circle", { fill: "none", stroke: "var(--p9-muted)", "stroke-width": 0.8 }, g);
+    el("circle", {}, g);
+    return g;
+  });
+  var current = 0;
+  function render() {
+    var st = state(current * D), vec = which === "a" ? st.a : st.j, vmax = which === "a" ? maxA : maxJ;
+    ringPath.setAttribute("d", poly(ring));
+    orbPath.setAttribute("d", poly(orbit));
+    var o = proj([0, 0, 0]);
+    sun.setAttribute("cx", o.x.toFixed(1)); sun.setAttribute("cy", o.y.toFixed(1));
+    var pp = proj(st.P);
+    p9.setAttribute("cx", pp.x.toFixed(1)); p9.setAttribute("cy", pp.y.toFixed(1));
+    var mag = Math.hypot(vec[0], vec[1], vec[2]) / vmax, L = (0.5 + 2.2 * mag) / (mag * vmax);
+    var tip = proj([vec[0] * L, vec[1] * L, vec[2] * L]);
+    arrow.setAttribute("x1", o.x.toFixed(1)); arrow.setAttribute("y1", o.y.toFixed(1));
+    arrow.setAttribute("x2", tip.x.toFixed(1)); arrow.setAttribute("y2", tip.y.toFixed(1));
+    // Pulsars behind the centre go in the back layer, the rest in front, far to near
+    var order = psr.map(function (p, i) { return { i: i, q: proj([p.n[0] * p.d, p.n[1] * p.d, p.n[2] * p.d]) }; })
+      .sort(function (u, v) { return v.q.depth - u.q.depth; });
+    order.forEach(function (o2) {
+      var p = psr[o2.i], g = dots[o2.i], q = o2.q, r = 4.6 * q.k;
+      var s = (vec[0] * p.n[0] + vec[1] * p.n[1] + vec[2] * p.n[2]) / vmax;
+      var ring_ = g.firstChild, fill = g.lastChild;
+      ring_.setAttribute("cx", q.x.toFixed(1)); ring_.setAttribute("cy", q.y.toFixed(1)); ring_.setAttribute("r", (r + 0.5).toFixed(2));
+      ring_.setAttribute("opacity", (0.25 + 0.5 * (q.k - 0.8) / 0.45).toFixed(2));
+      fill.setAttribute("cx", q.x.toFixed(1)); fill.setAttribute("cy", q.y.toFixed(1)); fill.setAttribute("r", r.toFixed(2));
+      fill.setAttribute("fill", s >= 0 ? "var(--p9-amber)" : "var(--p9-blue)");
+      fill.setAttribute("fill-opacity", Math.sqrt(Math.abs(s)).toFixed(3));
+      (q.depth > 0 ? gBack : gFront).appendChild(g);
+    });
+    $("a3d-m-out").textContent = Math.round(current) + "\u00B0";
+  }
+  // Sync with the flat pictures
+  var sending = false;
+  function setM(v, broadcast) {
+    current = ((v % 360) + 360) % 360;
+    slider.value = current;
+    render();
+    if (broadcast) { sending = true; document.dispatchEvent(new CustomEvent("anom-set", { detail: current })); sending = false; }
+  }
+  document.addEventListener("anom-change", function (e) { if (sending) return; setPlaying(false); setM(e.detail, false); });
+  slider.addEventListener("input", function () { setPlaying(false); setM(parseFloat(slider.value), true); });
+  // Clue toggle
+  function choose(w) {
+    which = w;
+    $("a3d-acc").setAttribute("aria-pressed", w === "a"); $("a3d-jerk").setAttribute("aria-pressed", w === "j");
+    render();
+  }
+  $("a3d-acc").addEventListener("click", function () { choose("a"); });
+  $("a3d-jerk").addEventListener("click", function () { choose("j"); });
+  // Turning the view
+  var drag = null;
+  svg.addEventListener("pointerdown", function (e) { drag = { x: e.clientX, y: e.clientY }; try { svg.setPointerCapture(e.pointerId); } catch (err) {} });
+  svg.addEventListener("pointermove", function (e) {
+    if (!drag) return;
+    yaw -= (e.clientX - drag.x) * 0.01;
+    pitch = Math.max(-85 * D, Math.min(85 * D, pitch + (e.clientY - drag.y) * 0.01));
+    drag = { x: e.clientX, y: e.clientY };
+    render();
+  });
+  function endDrag() { drag = null; }
+  svg.addEventListener("pointerup", endDrag);
+  svg.addEventListener("pointercancel", endDrag);
+  svg.addEventListener("keydown", function (e) {
+    var k = { ArrowLeft: [1, 0], ArrowRight: [-1, 0], ArrowUp: [0, -1], ArrowDown: [0, 1] }[e.key];
+    if (!k) return;
+    e.preventDefault();
+    yaw += k[0] * 6 * D;
+    pitch = Math.max(-85 * D, Math.min(85 * D, pitch + k[1] * 6 * D));
+    render();
+  });
+  // Play
+  var raf = null, last = null;
+  function tick(t) {
+    if (last !== null) setM(current + (t - last) / 20000 * 360, true);
+    last = t;
+    raf = window.requestAnimationFrame(tick);
+  }
+  function setPlaying(on) {
+    btn.textContent = on ? "Pause" : "Play";
+    if (on && raf === null) { last = null; raf = window.requestAnimationFrame(tick); }
+    if (!on && raf !== null) { window.cancelAnimationFrame(raf); raf = null; }
+  }
+  btn.addEventListener("click", function () { setPlaying(raf === null); });
+  render();
+})();
+</script>
+  </section>
+
+  <section class="p9-wrap wide">
+    <p class="eyebrow">The main result</p>
+    <h4>How many clues does it take to pin down an orbit?</h4>
+    <p>An orbit has seven unknowns: the planet's mass, how big the orbit is, how stretched it is, three angles that say how it is tilted and turned in space, and where the planet is on it right now. Each clue pins down some of them. Step through the clues to see what is left.</p>
+    <figure>
+      <div class="seg" role="group" aria-label="Choose which measurements are known">
+        <button type="button" id="b1" aria-pressed="true">Acceleration</button>
+        <button type="button" id="b2" aria-pressed="false">+ Jerk</button>
+        <button type="button" id="b3" aria-pressed="false">+ Snap</button>
+      </div>
+      <div class="unk"><span id="unk-text">Unknowns left: 4 of 7</span><span class="unk-pips" id="unk-pips" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i><i></i><i></i></span></div>
+      <svg id="orbits" viewBox="0 0 600 400" width="100%" role="img" aria-label="Possible Planet Nine orbits around the Sun"></svg>
+      <figcaption id="stage-caption" aria-live="polite"></figcaption>
+    </figure>
+    <p>My main result is that <strong>acceleration, jerk, and snap are all needed to find a single orbit.</strong> With only acceleration and jerk, a whole family of orbits fits equally well, and an extra assumption is needed to choose among them.</p>
+    <p class="aside">This matters because jerk becomes measurable long before snap does. For years to come, anyone analyzing real data, myself included, will have acceleration and jerk measurements only. We will need to know which parts of an answer come from the data and which come from our assumptions.</p>
+  </section>
+
+  <section class="p9-wrap">
+    <p class="eyebrow">The test</p>
+    <h4>Weighing Uranus and Neptune</h4>
+    <p>To check that my method works, I used it on two planets whose orbits are already well known. I treated the masses of Uranus and Neptune as unknown and used real pulsar data to figure them out.</p>
+    <figure>
+      <div class="fig-scroll">
+        <table>
+          <thead><tr><th>Planet system</th><th>Earlier pulsar result</th><th>My method</th></tr></thead>
+          <tbody>
+            <tr><td>Uranus</td><td class="v">14.543</td><td class="v">14.536</td></tr>
+            <tr><td>Neptune</td><td class="v">17.127</td><td class="v">17.160</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <figcaption>Mass in Earth masses, including each planet's moons. The earlier result came from a pulsar study by other astronomers, and their and my studies are in agreement. My approach would work the same way for a newly found planet once its orbit is known.</figcaption>
+    </figure>
+    <p>If a telescope such as the new Vera C. Rubin Observatory spots Planet Nine, its position and path could be worked out within a few years, or less. I could then weigh it with pulsars. That is hard to do from the planet's light alone, because the brightness of a faint dot also depends on the planet's size and how reflective it is.</p>
+  </section>
+
+  <section class="p9-wrap">
+    <h4>The data are almost good enough</h4>
+    <p>I also estimated what existing pulsar measurements, from around 2019, can say about Planet Nine without any telescope sighting. They are close to the level where they start to narrow down the range of masses and distances where Planet Nine is expected. The measurements need to become roughly <span class="num">1.3</span> to <span class="num">2.2</span> times more sensitive.</p>
+    <p>I expect newer datasets to help. The NANOGrav 15-year dataset would roughly double the number of pulsars and add about four more years of data.</p>
+    <p>My method is useful whether or not Planet Nine is found. If a telescope finds it, pulsars can weigh it. If not, pulsars can still narrow down where such a planet could be, and those limits can be combined with what the distant icy bodies tell us.</p>
+  </section>
+</div>
+
+<script is:inline>
+(function () {
+  var NS = "http://www.w3.org/2000/svg";
+  function el(tag, attrs, parent) {
+    var e = document.createElementNS(NS, tag);
+    for (var k in attrs) e.setAttribute(k, attrs[k]);
+    if (parent) parent.appendChild(e);
+    return e;
+  }
+
+  /* ---- Tick rows (interactive Doppler drift) ---- */
+  var T = document.getElementById("ticks");
+  var dop = document.getElementById("dop-slider");
+  var dopRead = document.getElementById("dop-read");
+  function drawTicks() {
+    var s = parseFloat(dop.value);
+    while (T.firstChild) T.removeChild(T.firstChild);
+    [["Steady clock", 0], ["What we receive", s]].forEach(function (row, r) {
+      var y = 34 + r * 62;
+      var lab = el("text", { x: 0, y: y - 14, "font-size": 13, fill: "var(--p9-muted)" }, T);
+      lab.textContent = row[0];
+      el("line", { x1: 0, x2: 640, y1: y + 14, y2: y + 14, stroke: "var(--p9-line)", "stroke-width": 1 }, T);
+      var x = 6;
+      for (var i = 0; x < 636 && i < 80; i++) {
+        el("line", { x1: x, x2: x, y1: y - 4, y2: y + 14, stroke: r ? "var(--p9-amber)" : "var(--p9-muted)", "stroke-width": 3, "stroke-linecap": "round" }, T);
+        x += Math.max(8, 28 * (1 - row[1] * 0.035 * i));
+      }
+    });
+    dopRead.textContent = Math.abs(s) < 0.05
+      ? "No push. The ticks arrive evenly, like the steady clock."
+      : s > 0 ? "Speeding up toward the pulsar. The ticks gradually bunch up."
+              : "Speeding up away from the pulsar. The ticks gradually spread out.";
+  }
+  dop.addEventListener("input", drawTicks);
+  drawTicks();
+
+  /* ---- Orbit detective ---- */
+  var S = document.getElementById("orbits");
+  var cx = 300, cy = 215, k = 0.40;            // px per AU
+  var ray = 2.45;                               // direction to Planet Nine (radians, math convention)
+  var defs = el("defs", {}, S);
+  var clip = el("clipPath", { id: "p9-box" }, defs);
+  el("rect", { x: 0, y: 0, width: 600, height: 400 }, clip);
+  var rg = el("radialGradient", { id: "p9-sun" }, defs);
+  el("stop", { offset: "0", "stop-color": "var(--p9-amber)", "stop-opacity": "0.9" }, rg);
+  el("stop", { offset: "1", "stop-color": "var(--p9-amber)", "stop-opacity": "0" }, rg);
+  var root = el("g", { "clip-path": "url(#p9-box)" }, S);
+
+  // Seeded random so the picture is the same every visit.
+  var seed = 7;
+  function rnd() { seed = (seed * 16807) % 2147483647; return (seed - 1) / 2147483646; }
+
+  // Orbit in a frame where Planet Nine sits on the +x axis at distance rp.
+  // squash < 1 fakes a tilted orbit seen at an angle (P stays on the ray).
+  function orbit(rp, e, nu, squash) {
+    var p = rp * (1 + e * Math.cos(nu)), w = -nu, d = "";
+    var cr = Math.cos(ray), sr = Math.sin(ray);
+    for (var i = 0; i <= 240; i++) {
+      var t = i / 240 * 2 * Math.PI;
+      var r = p / (1 + e * Math.cos(t - w));
+      var x = r * Math.cos(t), y = r * Math.sin(t) * squash;
+      var X = cx + k * (x * cr - y * sr), Y = cy - k * (x * sr + y * cr);
+      d += (i ? "L" : "M") + X.toFixed(1) + " " + Y.toFixed(1);
+    }
+    return d;
+  }
+  function onRay(rp) { return [cx + k * rp * Math.cos(ray), cy - k * rp * Math.sin(ray)]; }
+
+  // Direction ray
+  var far = onRay(1000);
+  el("line", { x1: cx, y1: cy, x2: far[0], y2: far[1], stroke: "var(--p9-muted)", "stroke-width": 1.2, "stroke-dasharray": "4 5" }, root);
+
+  var stages = [el("g", { class: "stage" }, root), el("g", { class: "stage" }, root), el("g", { class: "stage" }, root)];
+
+  // Stage 1: any distance along the ray, any shape, any tilt.
+  for (var i = 0; i < 26; i++) {
+    var rp = 140 + rnd() * 330, e = rnd() * 0.65, nu = rnd() * 2 * Math.PI;
+    var s = (0.2 + rnd() * 0.8) * (rnd() < 0.5 ? -1 : 1);
+    el("path", { d: orbit(rp, e, nu, s), fill: "none", stroke: "var(--p9-blue)", "stroke-width": 1.1, opacity: 0.4 }, stages[0]);
+    var q = onRay(rp);
+    el("circle", { cx: q[0], cy: q[1], r: 3, fill: "var(--p9-blue)" }, stages[0]);
+  }
+
+  // Stage 2: one plane, one-parameter family (fixed velocity tilt gamma, varying u = p/r).
+  var g = 0.32, fam = [];
+  for (var j = 0; j < 6; j++) {
+    var u = 0.8 + j * 0.09, rp2 = 170 + j * 52;
+    var e2 = Math.sqrt(Math.pow(Math.sin(g), 2) + Math.pow((u - Math.pow(Math.cos(g), 2)) / Math.cos(g), 2));
+    var nu2 = Math.atan2(u * Math.tan(g), u - 1);
+    fam.push([rp2, e2, nu2]);
+    el("path", { d: orbit(rp2, e2, nu2, 1), fill: "none", stroke: "var(--p9-blue)", "stroke-width": 1.6, opacity: 0.75 }, stages[1]);
+    var q2 = onRay(rp2);
+    el("circle", { cx: q2[0], cy: q2[1], r: 4, fill: "var(--p9-blue)" }, stages[1]);
+  }
+
+  // Stage 3: one orbit.
+  var o = fam[2];
+  el("path", { d: orbit(o[0], o[1], o[2], 1), fill: "none", stroke: "var(--p9-blue)", "stroke-width": 3 }, stages[2]);
+  var q3 = onRay(o[0]);
+  el("circle", { cx: q3[0], cy: q3[1], r: 7, fill: "var(--p9-blue)" }, stages[2]);
+  var l3 = el("text", { x: q3[0] + 12, y: q3[1] - 10, "font-size": 14, fill: "var(--p9-ink)" }, stages[2]);
+  l3.textContent = "Planet Nine";
+
+  // Sun on top
+  el("circle", { cx: cx, cy: cy, r: 22, fill: "url(#p9-sun)" }, root);
+  el("circle", { cx: cx, cy: cy, r: 7, fill: "var(--p9-amber)" }, root);
+  var ls = el("text", { x: cx + 12, y: cy + 22, "font-size": 13, fill: "var(--p9-muted)" }, root);
+  ls.textContent = "Sun";
+  var lr = el("text", { x: 14, y: 22, "font-size": 12, fill: "var(--p9-muted)" }, root);
+  lr.textContent = "dashed line: direction of the pull on the Sun";
+
+  var captions = [
+    "Acceleration alone tells us which direction Planet Nine lies in. It also gives one combination of mass and distance, because a light planet close by pulls as hard as a heavy one far away. Any orbit that crosses the dashed line, at any tilt, fits.",
+    "Adding jerk fixes the plane the orbit lies in and sets a minimum for how stretched it is. One unknown is left, so a whole family of orbits still fits equally well, each with its own mass and distance.",
+    "Adding snap removes the last unknown. Only one orbit, with one mass, matches all three measurements."
+  ];
+  var btns = [document.getElementById("b1"), document.getElementById("b2"), document.getElementById("b3")];
+  var cap = document.getElementById("stage-caption");
+  function show(n) {
+    stages.forEach(function (st, i) { st.style.opacity = i === n ? 1 : 0; });
+    btns.forEach(function (b, i) { b.setAttribute("aria-pressed", i === n ? "true" : "false"); });
+    cap.textContent = captions[n];
+    var left = [4, 1, 0][n];
+    document.getElementById("unk-text").textContent = "Unknowns left: " + left + " of 7";
+    var pips = document.getElementById("unk-pips").children;
+    for (var i = 0; i < pips.length; i++) pips[i].className = i < left ? "" : "off";
+  }
+  btns.forEach(function (b, i) { b.addEventListener("click", function () { show(i); }); });
+  show(0);
+})();
+</script>
+</div>
+
+<style is:global>
+/* Planet Nine explainer. Every rule is scoped under .p9; colors and fonts come
+   from the site tokens in global.css, so it follows the light/dark toggle. */
+.p9 {
+  --p9-bg: var(--bg);
+  --p9-surface: var(--surface);
+  --p9-ink: var(--text);
+  --p9-muted: var(--text-muted);
+  --p9-line: var(--border);
+  --p9-amber: var(--accent-2);  /* pulsar beams, the Sun, "toward" */
+  --p9-blue: var(--accent);     /* orbits, Planet Nine, "away" */
+  /* Amber pulled toward the text color, for amber text that has to stay readable. */
+  --p9-amber-ink: color-mix(in srgb, var(--accent-2) 75%, var(--text));
+  --p9-display: var(--font-serif);
+  --p9-body: var(--font-sans);
+  --p9-mono: var(--font-mono);
+}
+.p9 { color: var(--p9-ink); font: 400 1.125rem/1.65 var(--p9-body); }
+.p9 .p9-wrap { max-width: 44rem; }
+.p9 .wide { max-width: 52rem; }
+.p9 .hero { max-width: 52rem; background: var(--p9-surface); color: var(--p9-ink); border: 1px solid var(--p9-line); border-radius: var(--radius); }
+.p9 .hero .p9-wrap { padding: 1.75rem 1.5rem; display: grid; grid-template-columns: 1fr auto; gap: 2rem; align-items: center; max-width: 52rem; }
+.p9 .hero h3 { font: 600 clamp(1.6rem, 1.3rem + 1.4vw, 2.2rem)/1.15 var(--p9-display); letter-spacing: -0.01em; margin: 0 0 1rem; text-wrap: balance; }
+.p9 .hero p { color: var(--p9-muted); margin: 0; max-width: 32rem; }
+.p9 .hero .kicker { font: 500 0.78rem/1 var(--p9-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--p9-amber-ink); margin-bottom: 1.1rem; }
+.p9 .pulsar { width: 170px; height: 170px; }
+.p9 .beam { transform-origin: 85px 85px; animation: p9-spin 2.4s linear infinite; }
+@keyframes p9-spin {to { transform: rotate(360deg); }}
+@media (prefers-reduced-motion: reduce) {
+.p9 .beam { animation: none; }
+}
+@media (max-width: 560px) {
+.p9 .hero .p9-wrap { grid-template-columns: 1fr; }
+.p9 .pulsar { width: 120px; height: 120px; }
+}
+.p9 .p9-main { padding-block: 0.5rem 1rem; }
+.p9 section { padding-block: 2.2rem 0.5rem; }
+.p9 .eyebrow { font: 500 0.75rem/1 var(--p9-mono); letter-spacing: 0.12em; text-transform: uppercase; color: var(--p9-amber-ink); margin: 0 0 0.6rem; }
+.p9 h4 { font: 600 clamp(1.35rem, 1.2rem + 0.8vw, 1.75rem)/1.2 var(--p9-display); margin: 0 0 0.9rem; text-wrap: balance; }
+.p9 p { margin: 0 0 1rem; }
+.p9 strong { font-weight: 600; }
+.p9 .num { font-family: var(--p9-mono); font-size: 0.92em; font-variant-numeric: tabular-nums; }
+.p9 .aside { color: var(--p9-muted); font-size: 1rem; }
+.p9 figure { margin: 1.4rem 0 1.6rem; background: var(--p9-surface); border: 1px solid var(--p9-line); border-radius: var(--radius); padding: 1rem; }
+.p9 figcaption { color: var(--p9-muted); font-size: 0.95rem; line-height: 1.5; margin-top: 0.6rem; }
+.p9 .dop-ctl { display: grid; gap: 0.3rem; margin-bottom: 0.6rem; }
+.p9 .dop-ctl label { font: 500 0.85rem/1.2 var(--p9-mono); color: var(--p9-ink); }
+.p9 .dop-ctl input { width: 100%; accent-color: var(--p9-amber); }
+.p9 .dop-ends { display: flex; justify-content: space-between; gap: 1rem; font: 400 0.78rem/1.3 var(--p9-mono); color: var(--p9-muted); }
+.p9 .dop-read { font-size: 1rem; margin: 0.4rem 0 0; min-height: 1.6em; }
+.p9 .unk { display: flex; align-items: baseline; gap: 0.6rem; flex-wrap: wrap; margin: 0 0 0.6rem; font: 400 0.85rem/1.3 var(--p9-mono); color: var(--p9-muted); }
+.p9 .unk-pips { display: inline-flex; gap: 5px; }
+.p9 .unk-pips i { width: 12px; height: 12px; border-radius: 50%; border: 1.5px solid var(--p9-blue); background: var(--p9-blue); transition: background 0.3s; }
+.p9 .unk-pips i.off { background: transparent; opacity: 0.45; }
+@media (prefers-reduced-motion: reduce) {
+.p9 .unk-pips i { transition: none; }
+}
+.p9 svg text { font-family: var(--p9-mono); }
+.p9 .fig-scroll { overflow-x: auto; }
+.p9 .trio { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 0.8rem; margin: 1.2rem 0 1.4rem; }
+.p9 .trio > div { border-top: 3px solid var(--p9-amber); padding-top: 0.7rem; min-width: 0; }
+.p9 .trio h5 { font: 600 1.15rem/1.2 var(--p9-display); margin: 0 0 0.35rem; }
+.p9 .trio p { font-size: 0.98rem; line-height: 1.5; margin: 0 0 0.5rem; }
+.p9 .trio .src { font: 400 0.8rem/1.45 var(--p9-mono); color: var(--p9-muted); }
+@media (max-width: 620px) {
+.p9 .trio { grid-template-columns: 1fr; }
+}
+.p9 .seg { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.8rem; }
+.p9 .seg button { font: 500 0.9rem/1 var(--p9-body); padding: 0.6rem 0.9rem; border-radius: var(--radius); border: 1px solid var(--p9-line); background: transparent; color: var(--p9-ink); cursor: pointer; }
+.p9 .seg button[aria-pressed="true"] { border-color: var(--p9-blue); color: var(--p9-blue); font-weight: 600; }
+.p9 .seg button:focus-visible { outline: 2px solid var(--p9-amber); outline-offset: 2px; }
+.p9 #orbits g.stage { transition: opacity 0.5s ease; }
+@media (prefers-reduced-motion: reduce) {
+.p9 #orbits g.stage { transition: none; }
+}
+.p9 #stage-caption { min-height: 4.5em; }
+.p9 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+.p9 th, .p9 td { text-align: left; padding: 0.55rem 0.6rem; border-bottom: 1px solid var(--p9-line); }
+.p9 th { font: 500 0.78rem/1.2 var(--p9-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--p9-muted); }
+.p9 td.v { font-family: var(--p9-mono); }
+.p9 .tno .tno-top { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 0.6rem; }
+.p9 .tno .tno-tabs { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.p9 .tno .tno-tabs button { font: 500 0.85rem/1 var(--p9-body); padding: 0.5rem 0.8rem; border-radius: var(--radius); border: 1px solid var(--p9-line); background: transparent; color: var(--p9-ink); cursor: pointer; }
+.p9 .tno .tno-tabs button[aria-pressed="true"] { border-color: var(--p9-blue); color: var(--p9-blue); font-weight: 600; }
+.p9 .tno button:focus-visible, .p9 .tno input:focus-visible { outline: 2px solid var(--p9-amber); outline-offset: 2px; }
+.p9 .tno .tno-check { display: flex; align-items: center; gap: 0.45rem; font: 400 0.88rem/1.3 var(--p9-mono); color: var(--p9-ink); cursor: pointer; }
+.p9 .tno svg { display: block; width: 100%; height: auto; max-width: 420px; margin: 0 auto; }
+.p9 .tno svg text { font-family: var(--p9-mono); }
+.p9 .wob .wob-grid { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 1rem 1.4rem; align-items: start; }
+@media (max-width: 640px) {
+.p9 .wob .wob-grid { grid-template-columns: minmax(0, 1fr); }
+}
+.p9 .wob .wob-controls { display: grid; gap: 0.9rem; min-width: 0; }
+.p9 .wob .wob-field { display: grid; gap: 0.3rem; min-width: 0; }
+.p9 .wob .wob-field label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.2rem 0.6rem; font: 600 0.95rem/1.3 var(--p9-display); color: var(--p9-ink); }
+.p9 .wob .wob-field output { font: 500 0.92rem/1.3 var(--p9-mono); font-variant-numeric: tabular-nums; color: var(--p9-blue); }
+.p9 .wob .wob-hint { font: 400 0.82rem/1.4 var(--p9-mono); color: var(--p9-muted); }
+.p9 .wob input[type="range"] { width: 100%; margin: 0.2rem 0; accent-color: var(--p9-blue); background: transparent; cursor: pointer; }
+.p9 .wob input[type="range"]:focus-visible { outline: 2px solid var(--p9-amber); outline-offset: 4px; border-radius: 4px; }
+.p9 .wob .wob-out { display: grid; gap: 0.15rem; margin: 0; padding: 0; }
+.p9 .wob .wob-row { display: grid; gap: 0.1rem; padding: 0.5rem 0; border-bottom: 1px solid var(--p9-line); min-width: 0; }
+.p9 .wob .wob-row:last-child { border-bottom: 0; }
+.p9 .wob .wob-row dt { font: 500 0.75rem/1.3 var(--p9-mono); letter-spacing: 0.06em; text-transform: uppercase; color: var(--p9-muted); }
+.p9 .wob .wob-row dd { margin: 0; font: 500 1.05rem/1.35 var(--p9-mono); font-variant-numeric: tabular-nums; color: var(--p9-ink); overflow-wrap: anywhere; }
+.p9 .wob .wob-row dd .wob-sub { display: block; font: 400 0.85rem/1.4 var(--p9-body); color: var(--p9-muted); }
+.p9 .wob .wob-stage { min-width: 0; }
+.p9 .wob .wob-stage svg { display: block; width: 100%; height: auto; max-width: 340px; margin: 0 auto; }
+.p9 .wob .wob-stage svg text { font-family: var(--p9-mono); }
+.p9 .wob .wob-play { font: 500 0.85rem/1 var(--p9-body); padding: 0.5rem 0.8rem; border-radius: var(--radius); border: 1px solid var(--p9-line); background: transparent; color: var(--p9-ink); cursor: pointer; margin: 0.4rem auto 0; display: block; }
+.p9 .wob .wob-play:focus-visible { outline: 2px solid var(--p9-amber); outline-offset: 2px; }
+.p9 .wob .wob-bars { margin-top: 0.4rem; display: grid; gap: 0.55rem; }
+.p9 .wob .wob-bar-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.1rem 0.6rem; font: 400 0.85rem/1.35 var(--p9-body); color: var(--p9-ink); }
+.p9 .wob .wob-bar-head span:last-child { font-family: var(--p9-mono); font-variant-numeric: tabular-nums; }
+.p9 .wob .wob-track { position: relative; height: 10px; border-radius: 5px; background: var(--p9-bg); border: 1px solid var(--p9-line); overflow: hidden; }
+.p9 .wob .wob-fill { position: absolute; top: 0; bottom: 0; background: var(--p9-amber); }
+.p9 .wob .wob-fill.wob-jerk { background: var(--p9-blue); }
+.p9 .wob .wob-mid { position: absolute; top: -2px; bottom: -2px; left: 50%; width: 2px; margin-left: -1px; background: var(--p9-ink); }
+.p9 .wob .wob-scale { display: flex; justify-content: space-between; font: 400 0.72rem/1.2 var(--p9-mono); color: var(--p9-muted); }
+.p9 .lis .lis-groups { display: flex; flex-wrap: wrap; gap: 0.6rem 1.4rem; margin-bottom: 0.9rem; }
+.p9 .lis .lis-group { min-width: 0; }
+.p9 .lis .lis-glabel { font: 500 0.72rem/1.3 var(--p9-mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--p9-muted); margin: 0 0 0.4rem; }
+.p9 .lis .lis-seg { display: flex; flex-wrap: wrap; gap: 0.4rem; }
+.p9 .lis .lis-btn { font: 500 0.88rem/1 var(--p9-body); padding: 0.6rem 0.85rem; border-radius: var(--radius); border: 1px solid var(--p9-line); background: transparent; color: var(--p9-ink); cursor: pointer; }
+.p9 .lis .lis-btn[aria-pressed="true"] { border-color: var(--p9-blue); color: var(--p9-blue); font-weight: 600; }
+.p9 .lis .lis-btn:focus-visible, .p9 .lis .lis-play:focus-visible { outline: 2px solid var(--p9-amber); outline-offset: 2px; }
+.p9 .lis .lis-stage { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); gap: 1rem 1.4rem; align-items: center; }
+.p9 .lis .lis-svg { display: block; width: 100%; max-width: 200px; height: auto; margin: 0 auto; }
+.p9 .lis .lis-svg text { font: 500 11px var(--p9-mono); }
+.p9 .lis .lis-name { font: 600 1.2rem/1.2 var(--p9-display); color: var(--p9-ink); margin: 0 0 0.25rem; }
+.p9 .lis .lis-blurb { color: var(--p9-ink); font-size: 0.98rem; line-height: 1.5; margin: 0 0 0.7rem; }
+.p9 .lis .lis-stats { display: grid; grid-template-columns: auto 1fr; gap: 0.25rem 0.9rem; margin: 0 0 0.8rem; }
+.p9 .lis .lis-stats dt { font: 500 0.75rem/1.5 var(--p9-mono); letter-spacing: 0.05em; text-transform: uppercase; color: var(--p9-muted); }
+.p9 .lis .lis-stats dd { margin: 0; font: 500 1rem/1.4 var(--p9-mono); font-variant-numeric: tabular-nums; color: var(--p9-ink); }
+.p9 .lis .lis-play { font: 600 0.92rem/1 var(--p9-body); padding: 0.7rem 1.1rem; border-radius: var(--radius); border: 1px solid var(--p9-amber-ink); background: transparent; color: var(--p9-amber-ink); cursor: pointer; }
+.p9 .lis .lis-play[aria-pressed="true"] { font-weight: 600; box-shadow: inset 0 0 0 1px var(--p9-amber-ink); }
+.p9 .lis .lis-slow { font: 400 0.8rem/1.4 var(--p9-mono); color: var(--p9-muted); margin: 0.4rem 0 0; text-align: center; min-height: 1.4em; }
+.p9 .lis .lis-msg { font: 400 0.85rem/1.4 var(--p9-mono); color: var(--p9-amber-ink); margin: 0.5rem 0 0; }
+.p9 .lis .lis-msg:empty { display: none; }
+@media (max-width: 560px) {
+.p9 .lis .lis-stage { grid-template-columns: minmax(0, 1fr); }
+.p9 .lis .lis-svg { max-width: 170px; }
+}
+.p9 .clu .clu-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.9rem 1.4rem; margin-bottom: 1.1rem; }
+@media (max-width: 640px) {
+.p9 .clu .clu-controls { grid-template-columns: minmax(0, 1fr); }
+}
+.p9 .clu .wob-bars { gap: 0.8rem; }
+.p9 .clu .clu-tick { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--p9-line); }
+.p9 .clu .wob-fill.clu-snap { background: var(--p9-muted); }
+.p9 .clu .clu-dir { display: flex; justify-content: space-between; font: 500 0.78rem/1.2 var(--p9-mono); color: var(--p9-muted); margin-top: 0.2rem; }
+.p9 .clu .clu-scale { position: relative; height: 1.1rem; font: 400 0.72rem/1.2 var(--p9-mono); color: var(--p9-muted); }
+.p9 .clu .clu-scale span { position: absolute; top: 0; transform: translateX(-50%); white-space: nowrap; }
+.p9 .clu .clu-scale span:first-child { transform: none; }
+.p9 .clu .clu-scale span:last-child { transform: translateX(-100%); }
+.p9 .anom .anom-controls { display: grid; gap: 0.3rem; margin-bottom: 0.9rem; }
+.p9 .anom .anom-controls label { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 0.2rem 0.6rem; font: 600 0.95rem/1.3 var(--p9-display); color: var(--p9-ink); }
+.p9 .anom .anom-controls output { font: 500 0.92rem/1.3 var(--p9-mono); font-variant-numeric: tabular-nums; color: var(--p9-blue); }
+.p9 .anom .anom-hint { font: 400 0.82rem/1.4 var(--p9-mono); color: var(--p9-muted); }
+.p9 .anom .anom-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; }
+.p9 .anom .anom-row input { flex: 1 1 14rem; min-width: 0; }
+.p9 .anom .anom-play { font: 500 0.85rem/1 var(--p9-body); padding: 0.5rem 0.8rem; border-radius: var(--radius); border: 1px solid var(--p9-line); background: transparent; color: var(--p9-ink); cursor: pointer; }
+.p9 .anom .anom-play:focus-visible { outline: 2px solid var(--p9-amber); outline-offset: 2px; }
+.p9 .anom .anom-read { font: 400 0.85rem/1.4 var(--p9-mono); color: var(--p9-muted); font-variant-numeric: tabular-nums; }
+.p9 .anom .anom-panels { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 0.8rem 1.2rem; }
+@media (max-width: 640px) {
+.p9 .anom .anom-panels { grid-template-columns: minmax(0, 1fr); }
+}
+.p9 .anom .anom-panel { min-width: 0; }
+.p9 .anom .anom-panel h5 { font: 600 1.05rem/1.2 var(--p9-display); margin: 0 0 0.2rem; text-align: center; }
+.p9 .anom .anom-panel svg { display: block; width: 100%; height: auto; max-width: 340px; margin: 0 auto; }
+.p9 .anom .anom-panel svg text { font-family: var(--p9-mono); }
+.p9 .anom .anom-legend { display: flex; flex-wrap: wrap; gap: 0.4rem 1.1rem; margin: 0.6rem 0 0; padding: 0; list-style: none; font: 400 0.85rem/1.35 var(--p9-mono); color: var(--p9-ink); }
+.p9 .anom .anom-legend li { display: flex; align-items: center; gap: 0.45rem; }
+.p9 .anom .anom-sw { width: 0.8rem; height: 0.8rem; border-radius: 50%; flex: none; }
+.p9 .a3d .a3d-top { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 0.5rem 1rem; margin-bottom: 0.5rem; }
+.p9 .a3d .a3d-tabs { display: flex; gap: 0.4rem; }
+.p9 .a3d .a3d-tabs button, .p9 .a3d .a3d-play { font: 500 0.85rem/1 var(--p9-body); padding: 0.5rem 0.8rem; border-radius: var(--radius); border: 1px solid var(--p9-line); background: transparent; color: var(--p9-ink); cursor: pointer; }
+.p9 .a3d .a3d-tabs button[aria-pressed="true"] { border-color: var(--p9-blue); color: var(--p9-blue); font-weight: 600; }
+.p9 .a3d button:focus-visible, .p9 .a3d svg:focus-visible { outline: 2px solid var(--p9-amber); outline-offset: 2px; }
+.p9 .a3d .a3d-row { display: flex; flex-wrap: wrap; align-items: center; gap: 0.5rem 1rem; margin-bottom: 0.4rem; }
+.p9 .a3d .a3d-row label { font: 600 0.95rem/1.3 var(--p9-display); color: var(--p9-ink); }
+.p9 .a3d .a3d-row input { flex: 1 1 12rem; min-width: 0; }
+.p9 .a3d .a3d-row output { font: 500 0.92rem/1.3 var(--p9-mono); color: var(--p9-blue); font-variant-numeric: tabular-nums; min-width: 3.5ch; }
+.p9 .a3d svg { display: block; width: 100%; height: auto; max-width: 460px; margin: 0 auto; touch-action: none; cursor: grab; }
+.p9 .a3d svg:active { cursor: grabbing; }
+.p9 .a3d svg text { font-family: var(--p9-mono); }
+.p9 .a3d .a3d-hint { font: 400 0.82rem/1.4 var(--p9-mono); color: var(--p9-muted); text-align: center; margin: 0.2rem 0 0; }
+</style>

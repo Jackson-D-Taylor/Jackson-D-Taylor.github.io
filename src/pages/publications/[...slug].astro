@@ -56,7 +56,7 @@ const publishedText = d.published
     }).format(d.published)
   : '';
 
-const doiUrl = `https://doi.org/${d.doi}`;
+const doiUrl = d.doi ? `https://doi.org/${d.doi}` : '';
 const arxivUrl = d.arxiv ? `https://arxiv.org/abs/${d.arxiv}` : '';
 
 /* Figures. Logos are never numbered; everything else is numbered in order. */
@@ -85,7 +85,8 @@ const description = `${d.title}. ${shortCitation}.`;
       <p class="print-line">
         {d.authors[0]}{d.authorCount > 1 ? ' et al.' : ''} · {shortCitation}
       </p>
-      <p class="print-line print-doi">doi:{d.doi}</p>
+      {d.doi && <p class="print-line print-doi">doi:{d.doi}</p>}
+      {!d.doi && d.arxiv && <p class="print-line print-doi">arXiv:{d.arxiv}</p>}
     </div>
 
     <header class="head">
@@ -116,12 +117,12 @@ const description = `${d.title}. ${shortCitation}.`;
       }
 
       <p class="ids">
-        <a class="mono" href={doiUrl}>doi:{d.doi}</a>
+        {doiUrl && <a class="mono" href={doiUrl}>doi:{d.doi}</a>}
         {arxivUrl && <a class="mono" href={arxivUrl}>arXiv:{d.arxiv}</a>}
       </p>
     </header>
 
-    {/* Hidden until `lay.reviewed` is true for this paper. */}
+    {/* Hidden until `lay.reviewed` is true for this paper (and absent when there is no `lay`). */}
     <LayOnePager lay={d.lay} />
 
     {

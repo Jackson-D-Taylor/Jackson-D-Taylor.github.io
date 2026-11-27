@@ -198,7 +198,5 @@ echo
 
 # Deliberately not converted:
 #   ISO/pulsar_map_3d.html                  — 76 MB of inlined Plotly, not going on the site
-#   Pulsar Searching/mass_posteriors.pdf    — withheld
-#   Pulsar Searching/predictive_uncertainty.pdf — withheld
 
 echo "total: $(du -sh "$OUT_DIR" | cut -f1)"

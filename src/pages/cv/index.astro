@@ -4,10 +4,9 @@
  * collection. Nothing is written in here, so adding a line to the YAML adds
  * a line to the page.
  *
- * Three things are kept off this page on purpose and must not be added back
- * from any other source: GPAs, the expected graduation date, and the
- * accepted-but-not-yet-observed Fall 2026 telescope proposal. They are
- * already absent from site.yaml.
+ * Kept off this page on purpose, and not to be added back from any other
+ * source: GPAs and the expected graduation date. Only completed telescope
+ * proposals are listed. These are already absent from site.yaml.
  *
  * There is no talks section. That was Jackson's call.
  */
@@ -160,10 +159,17 @@ const venueOf = (d: (typeof papers)[number]['data']) => {
                   </p>
                   <p class="pub-venue meta">
                     <cite>{d.journal}</cite>
-                    {venue ? ` ${venue}` : ''} ({d.year}) ·{' '}
-                    <a class="mono" href={`https://doi.org/${d.doi}`}>
-                      doi:{d.doi}
-                    </a>
+                    {venue ? ` ${venue}` : ''} ({d.year}){d.doi || d.arxiv ? ' · ' : ''}{
+                      d.doi ? (
+                        <a class="mono" href={`https://doi.org/${d.doi}`}>
+                          doi:{d.doi}
+                        </a>
+                      ) : d.arxiv ? (
+                        <a class="mono" href={`https://arxiv.org/abs/${d.arxiv}`}>
+                          arXiv:{d.arxiv}
+                        </a>
+                      ) : null
+                    }
                   </p>
                 </li>
               );

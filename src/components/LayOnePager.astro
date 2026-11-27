@@ -13,6 +13,7 @@
 import type { CollectionEntry } from 'astro:content';
 import KeyNumber from './KeyNumber.astro';
 
+/** Undefined for a paper that has no one-pager. */
 type Lay = CollectionEntry<'publications'>['data']['lay'];
 
 interface Props {
@@ -24,7 +25,7 @@ const show = lay?.reviewed === true;
 ---
 
 {
-  show && (
+  show && lay && (
     <section class="lay" aria-labelledby="lay-heading">
       <h2 id="lay-heading">In plain language</h2>
 

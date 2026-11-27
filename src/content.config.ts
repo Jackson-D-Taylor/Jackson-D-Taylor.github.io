@@ -94,7 +94,8 @@ const publications = defineCollection({
     published: z.coerce.date().optional(),
     /** Shown instead of volume/pages when a paper is not yet typeset. */
     status: z.string().optional(),
-    doi: z.string(),
+    /** Absent only for a preprint that has no journal DOI yet; `arxiv` is the link then. */
+    doi: z.string().optional(),
     arxiv: z.string().optional(),
     collaboration: z.string().optional(),
     /** Short label for the index page, e.g. "Pulsar timing". */
@@ -106,7 +107,8 @@ const publications = defineCollection({
     /** The interactive stays hidden until Jackson has checked it and sets this true. */
     explainerReviewed: z.boolean().default(false),
     figures: z.array(figure).default([]),
-    lay,
+    /** Optional: a paper whose explainer already does the explaining can skip the one-pager. */
+    lay: lay.optional(),
   }),
 });
 

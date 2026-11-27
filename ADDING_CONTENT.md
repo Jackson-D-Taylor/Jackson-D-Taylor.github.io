@@ -106,7 +106,7 @@ one changes, change the other and update this page too.
 | `year` | yes | Four digits. For an advance article, the copyright-line year. |
 | `published` | no | The publication date, `YYYY-MM-DD`, when the paper prints one. Received / revised / accepted dates are not this. |
 | `status` | no | Shown instead of volume and pages for something not yet typeset, e.g. `Advance article`. Delete it once the real numbers exist. |
-| `doi` | yes | Bare DOI. No `https://`, no `doi.org/`. |
+| `doi` | yes, once published | Bare DOI. No `https://`, no `doi.org/`. Leave it out only for a preprint that has no journal DOI yet; the `arxiv` link stands in for it until then. |
 | `arxiv` | no | Preprints only. Bare identifier, no `arXiv:` prefix. Once a paper is published, leave this blank — the DOI covers it. |
 | `collaboration` | no | Only when a collaboration is printed under the author list. One thanked in the acknowledgements doesn't count. |
 | `topic` | no | Two or three words for the index page, e.g. `Pulsar timing`. |
@@ -118,6 +118,9 @@ The abstract goes in the body of the file, below the closing `---`. Verbatim,
 with the journal's own characters (−, ⊙, ∼, χ²) left alone.
 
 ### `lay` — the plain-language summary
+
+Optional. A paper whose interactive already does the explaining (the Planet
+Nine paper) can leave the whole `lay` block out.
 
 | Field | Required | Limit |
 |---|---|---|

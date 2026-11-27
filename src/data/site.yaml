@@ -112,7 +112,6 @@ awards:
 
 proposals:
   # Only completed proposals are listed publicly.
-  # The accepted-but-not-yet-observed Fall 2026 proposal is deliberately omitted.
   items:
     - title: Targeted Searches for MSPs in Two Likely Spider Systems
       role: PI

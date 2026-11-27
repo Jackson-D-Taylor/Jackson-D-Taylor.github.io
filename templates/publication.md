@@ -73,7 +73,8 @@ published: 2026-01-01
 # yet, e.g. "Advance article". Delete once the real numbers arrive.
 status: ""
 
-# REQUIRED. DOI only, no https:// and no doi.org prefix.
+# REQUIRED once published. DOI only, no https:// and no doi.org prefix.
+# A preprint with no journal DOI yet: delete this line and fill in arxiv below.
 doi: ""
 
 # OPTIONAL, and only for preprints. Bare identifier, no "arXiv:" prefix.
@@ -144,6 +145,9 @@ figures: []
 # haven't just defined.
 #
 # The character limits are what keep this to one printed sheet.
+#
+# OPTIONAL as a whole: delete the block if the paper's interactive already
+# does the explaining.
 # ---------------------------------------------------------------------------
 lay:
   # REQUIRED. The gate. Stays false until Jackson has read every sentence
