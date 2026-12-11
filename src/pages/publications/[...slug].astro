@@ -16,7 +16,7 @@ import AuthorList from '../../components/AuthorList.astro';
 import LayOnePager from '../../components/LayOnePager.astro';
 import Figure from '../../components/Figure.astro';
 import FigureNotice from '../../components/FigureNotice.astro';
-import { getExplainer } from '../../components/explainers/index';
+import { getExplainer, hasOwnTitle } from '../../components/explainers/index';
 
 export async function getStaticPaths() {
   const papers = await getCollection('publications');
@@ -36,6 +36,7 @@ const { Content } = await render(entry);
 
 /* Hidden until Jackson green-lights it with `explainerReviewed: true`. */
 const Explainer = d.explainerReviewed ? getExplainer(d.explainer) : undefined;
+const explainerHeading = !hasOwnTitle(d.explainer);
 
 /* Citation line. Volume and article number where the paper has them;
    `status` where it does not — the MNRAS paper is an advance article and
@@ -127,8 +128,8 @@ const description = `${d.title}. ${shortCitation}.`;
 
     {
       Explainer && (
-        <section class="explainer" aria-labelledby="explainer-heading">
-          <h2 id="explainer-heading">A closer look</h2>
+        <section class="explainer" aria-labelledby={explainerHeading ? 'explainer-heading' : undefined}>
+          {explainerHeading && <h2 id="explainer-heading">A closer look</h2>}
           <Explainer />
         </section>
       )

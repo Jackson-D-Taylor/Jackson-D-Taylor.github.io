@@ -44,3 +44,11 @@ export function getExplainer(key: string | undefined) {
   if (!key) return undefined;
   return explainers[key as ExplainerKey];
 }
+
+/* Explainers that open with their own title, so the paper page puts no
+   "A closer look" heading above them. */
+const ownTitle = new Set<string>(['planet-nine']);
+
+export function hasOwnTitle(key: string | undefined) {
+  return key !== undefined && ownTitle.has(key);
+}
